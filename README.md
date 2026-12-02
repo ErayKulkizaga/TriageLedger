@@ -7,7 +7,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](PROJECT_PLAN.md)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ErayKulkizaga/TriageLedger)
 
-> **Status:** Architecture, licensing, threat model, and phased build plan initialized (`Phase 0` setup ready). Measured benchmark placeholders (`X%`, `N`, `P ms`) below will be populated strictly from reproducible scripts in `benchmarks/` and `evals/` as each phase ships.
+> **Status:** **Phases 0 & 1 complete** (`15` unit, property-based, and live `pgvector/pgvector:pg16` concurrency/trigger tests passing on GitHub Actions CI). Currently advancing into **Phase 1.5–6** ([PROJECT_PLAN.md](PROJECT_PLAN.md)). Measured benchmark placeholders (`X%`, `N`, `P ms`) below will be populated strictly from reproducible scripts in `benchmarks/` and `evals/` as each phase ships.
 
 ---
 
@@ -18,8 +18,8 @@ Bank and fintech financial-crime teams face two simultaneous failures:
 2. **Unsafe GenAI Wrappers:** Generic "chat with your database/PDF" wrappers fail regulated banking reviews because of **excessive agency** (write-capable tools), **PII egress** to external endpoints, **hallucinated currency amounts**, and **indirect prompt injection** hidden inside attacker-controlled payment memo fields.
 
 **TriageLedger** solves both by separating a **deterministic `<50ms` payment & ML scoring hot path** from an **asynchronous, strictly read-only `LangGraph` + `Model Context Protocol (MCP)` investigation copilot**:
-- **Immutable Double-Entry Ledger:** `BIGINT` minor-unit postings (`SUM(postings) == 0`), database-enforced append-only permissions (`REVOKE UPDATE, DELETE`), deadlock-free `ORDER BY account_id ASC FOR UPDATE`, SHA-256 payload-hashed `Idempotency-Key` (`409 Conflict` on mismatch), and `REPEATABLE READ` reconciliation.
-- **Leakage-Free Fraud / AML Risk Engine:** Point-in-time (`tx_ts' < tx_ts`) SQL velocity and fan-in/fan-out graph features, calibrated `LightGBM` + `IsolationForest`, `TreeSHAP` compliance reason codes, and honest evaluation against **confounding benign twins** plus an **unseen holdout typology**.
+- **Immutable Double-Entry Ledger & Two-Phase Holds:** `BIGINT` minor-unit postings (`SUM(postings) == 0`), database-enforced append-only triggers, deadlock-free `ORDER BY id ASC FOR UPDATE`, SHA-256 payload-hashed `Idempotency-Key` (`409 Conflict` on mismatch), `REPEATABLE READ` + 3-way settlement reconciliation, two-phase pending/posted holds, and sharded hot-account contention benchmarking.
+- **Leakage-Free Fraud / AML Risk Engine:** Point-in-time (`tx_ts' < tx_ts`) SQL velocity and shared-device/counterparty graph features across `50,000+` multi-agent transactions, calibrated `LightGBM` + `IsolationForest` with 3-band cost-sensitive routing (`AUTO_APPROVE`, `STEP_UP_SCA`, `HOLD_FOR_TRIAGE`), `TreeSHAP` compliance reason codes, **confounding benign twins**, temporal drift (`PSI`), and an **unseen holdout typology**.
 - **Guardrailed Case Triage & Regulatory Copilot:** Investigates flagged `compliance_alerts` using a PostgreSQL `SELECT`-only role (`agent_ro`), tokenizes PII prior to LLM inference, retrieves hierarchical **EUR-Lex** clauses (`pgvector` HNSW + PostgreSQL `tsvector` Reciprocal Rank Fusion + ONNX cross-encoder reranking), blocks indirect prompt injection in payment memos, deterministically verifies every cited amount/ID/article against tool outputs, and pauses at a **`LangGraph interrupt()` Human-in-the-Loop gate** before appending an auditable Case Disposition / SAR draft.
 
 ---
@@ -101,12 +101,13 @@ TriageLedger is engineered so contributors and recruiters can build, test, and d
 
 *Every metric below will be generated exclusively from scripts in `benchmarks/` and `evals/`.*
 
-### 4.1 Ledger Concurrency & Integrity (`make bench-ledger`)
+### 4.1 Ledger Concurrency, Hot-Account Sharding & Integrity (`make bench-ledger`)
 | Metric | Measured Result | Verification Command |
 | :--- | :--- | :--- |
-| Concurrent `A <-> B` Bidirectional Transfers (`N` workers) | `0` deadlocks, `0` minor-unit drift | `pytest tests/concurrency/test_deadlock_order.py` |
-| Throughput / Latency (`Locust`, `N` concurrent users) | `T` TPS (`p95 = P ms`, `p99 = Q ms`) | `uv run locust -f benchmarks/locustfile.py --headless` |
-| Duplicate `Idempotency-Key` Replay / Payload Mismatch | `0` duplicate postings / `100%` HTTP `409` | `pytest tests/ledger/test_idempotency.py` |
+| Concurrent `A <-> B` Bidirectional Transfers (`40` async tasks) | `0` deadlocks, `0` minor-unit drift *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
+| Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | `T_single` vs `T_sharded` TPS (`p95`: `P_single` vs `P_sharded ms`) | `python -m benchmarks.bench_hot_account` |
+| Throughput / Latency (`Locust`, `N` concurrent users) | `T` TPS (`p95 = P ms`, `p99 = Q ms`) | `locust -f benchmarks/locustfile.py --headless` |
+| Duplicate `Idempotency-Key` Replay / Payload Mismatch | `0` duplicate postings / `100%` HTTP `409` *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
 
 ### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`make eval-ml`)
 | Model | PR-AUC | Recall @ FPR <= 0.5% | Precision @ Daily Alert Budget (`K=50`) | Holdout Unseen Typology Recall | Scoring `p95` |
@@ -159,7 +160,7 @@ cp .env.example .env
 ---
 
 ## 7. Documentation & Governance Index
-- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Phased implementation roadmap (Phases 0–6, ~19 working days)
+- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Deep Staff-grade phased implementation roadmap (Phases 0–6, ~22 working days)
 - [docs/model_card.md](docs/model_card.md) — Fraud/AML scoring model card, temporal validation, and fairness/bias notes
 - [docs/threat_model.md](docs/threat_model.md) — OWASP LLM Top 10 (2025) & ledger concurrency threat model
 - [docs/adr/0001-cloud-first-dev-and-provider-abstraction.md](docs/adr/0001-cloud-first-dev-and-provider-abstraction.md) — Cloud-first dev & BDDK on-prem LLM abstraction
