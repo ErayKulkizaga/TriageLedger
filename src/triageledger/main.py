@@ -1,0 +1,74 @@
+"""FastAPI application entrypoint and health/readiness endpoints."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from triageledger import __version__
+from triageledger.config import Settings, get_settings
+from triageledger.db import check_db_readiness, create_ro_engine, create_rw_engine
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build and configure the FastAPI application instance."""
+    resolved_settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.settings = resolved_settings
+        app.state.rw_engine = create_rw_engine(resolved_settings.database_url)
+        app.state.ro_engine = create_ro_engine(resolved_settings.agent_ro_database_url)
+        try:
+            yield
+        finally:
+            await app.state.rw_engine.dispose()
+            await app.state.ro_engine.dispose()
+
+    app = FastAPI(
+        title="TriageLedger API",
+        version=__version__,
+        description=(
+            "Immutable double-entry ledger, point-in-time fraud/AML scoring, "
+            "and read-only LangGraph + MCP case investigation copilot."
+        ),
+        lifespan=lifespan,
+    )
+
+    @app.get("/healthz", tags=["system"])
+    async def healthz() -> dict[str, str]:
+        return {
+            "status": "ok",
+            "service": "triageledger",
+            "version": __version__,
+            "llm_provider": resolved_settings.llm_provider,
+        }
+
+    @app.get("/readyz", tags=["system"])
+    async def readyz(request: Request) -> JSONResponse:
+        try:
+            _, pgvector_enabled = await check_db_readiness(request.app.state.rw_engine)
+        except Exception as exc:
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "status": "unavailable",
+                    "database": "error",
+                    "pgvector": False,
+                    "detail": type(exc).__name__,
+                },
+            )
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "ready",
+                "database": "ok",
+                "pgvector": pgvector_enabled,
+            },
+        )
+
+    return app
+
+
+app = create_app()

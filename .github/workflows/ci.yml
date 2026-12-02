@@ -24,38 +24,48 @@ jobs:
   python-checks:
     name: Lint, Typecheck & Tests (Python 3.12)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ledger_app
+          POSTGRES_PASSWORD: dev_only_change_me
+          POSTGRES_DB: triageledger
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ledger_app -d triageledger"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://ledger_app:dev_only_change_me@localhost:5432/triageledger
+      AGENT_RO_DATABASE_URL: postgresql+asyncpg://agent_ro:agent_ro_dev_only@localhost:5432/triageledger
+      LLM_PROVIDER: cassette
+      LANGCHAIN_TRACING_V2: "false"
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check if Python package exists
-        id: check_pkg
-        run: |
-          if [ -f "pyproject.toml" ]; then
-            echo "has_pkg=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_pkg=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: Install dependencies
-        if: steps.check_pkg.outputs.has_pkg == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Run Ruff lint and format check
-        if: steps.check_pkg.outputs.has_pkg == 'true'
         run: |
           ruff check .
           ruff format --check .
       - name: Run Pyright
-        if: steps.check_pkg.outputs.has_pkg == 'true'
         run: pyright
-      - name: Run deterministic cassette tests
-        if: steps.check_pkg.outputs.has_pkg == 'true'
+      - name: Run Alembic migrations
+        run: alembic upgrade head
+      - name: Initialize PostgreSQL read-only role
+        run: |
+          python -c "from pathlib import Path; import psycopg; sql = Path('docker/postgres/init-roles.sql').read_text(encoding='utf-8'); conn = psycopg.connect('postgresql://ledger_app:dev_only_change_me@localhost:5432/triageledger', autocommit=True); conn.execute(sql); conn.close()"
+      - name: Run unit and PostgreSQL integration tests
         env:
-          LLM_PROVIDER: cassette
-          LANGCHAIN_TRACING_V2: "false"
-        run: pytest -m "not slow_llm"
-      - name: Phase 0 docs-only check
-        if: steps.check_pkg.outputs.has_pkg == 'false'
-        run: echo "Docs and repository scaffolding initialized; Python CI checks activate in Phase 0."
+          RUN_DB_INTEGRATION_TESTS: "1"
+        run: pytest -v -m "not slow_llm"
