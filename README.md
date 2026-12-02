@@ -1,0 +1,169 @@
+# TriageLedger: Immutable Double-Entry Ledger & Guardrailed FinCrime Triage Copilot
+
+> Auditable payment ledger, point-in-time fraud/AML risk scoring, and read-only LangGraph + MCP case investigation copilot designed for regulated banking workflows (**EU AI Act Annex III 5(b)**, **PSD2/AMLR**, **DORA**, and **Turkish BDDK Art. 25** data-residency profiles).
+
+[![CI](https://github.com/ErayKulkizaga/TriageLedger/actions/workflows/ci.yml/badge.svg)](https://github.com/ErayKulkizaga/TriageLedger/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](PROJECT_PLAN.md)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ErayKulkizaga/TriageLedger)
+
+> **Status:** Architecture, licensing, threat model, and phased build plan initialized (`Phase 0` setup ready). Measured benchmark placeholders (`X%`, `N`, `P ms`) below will be populated strictly from reproducible scripts in `benchmarks/` and `evals/` as each phase ships.
+
+---
+
+## 1. Problem & Why This Exists
+
+Bank and fintech financial-crime teams face two simultaneous failures:
+1. **Alert Queue Overload (`85%–95%` False Positives):** Naive velocity/amount rules flag legitimate payroll batches and marketplace payouts alongside real mule rings, burning compliance analyst capacity.
+2. **Unsafe GenAI Wrappers:** Generic "chat with your database/PDF" wrappers fail regulated banking reviews because of **excessive agency** (write-capable tools), **PII egress** to external endpoints, **hallucinated currency amounts**, and **indirect prompt injection** hidden inside attacker-controlled payment memo fields.
+
+**TriageLedger** solves both by separating a **deterministic `<50ms` payment & ML scoring hot path** from an **asynchronous, strictly read-only `LangGraph` + `Model Context Protocol (MCP)` investigation copilot**:
+- **Immutable Double-Entry Ledger:** `BIGINT` minor-unit postings (`SUM(postings) == 0`), database-enforced append-only permissions (`REVOKE UPDATE, DELETE`), deadlock-free `ORDER BY account_id ASC FOR UPDATE`, SHA-256 payload-hashed `Idempotency-Key` (`409 Conflict` on mismatch), and `REPEATABLE READ` reconciliation.
+- **Leakage-Free Fraud / AML Risk Engine:** Point-in-time (`tx_ts' < tx_ts`) SQL velocity and fan-in/fan-out graph features, calibrated `LightGBM` + `IsolationForest`, `TreeSHAP` compliance reason codes, and honest evaluation against **confounding benign twins** plus an **unseen holdout typology**.
+- **Guardrailed Case Triage & Regulatory Copilot:** Investigates flagged `compliance_alerts` using a PostgreSQL `SELECT`-only role (`agent_ro`), tokenizes PII prior to LLM inference, retrieves hierarchical **EUR-Lex** clauses (`pgvector` HNSW + PostgreSQL `tsvector` Reciprocal Rank Fusion + ONNX cross-encoder reranking), blocks indirect prompt injection in payment memos, deterministically verifies every cited amount/ID/article against tool outputs, and pauses at a **`LangGraph interrupt()` Human-in-the-Loop gate** before appending an auditable Case Disposition / SAR draft.
+
+---
+
+## 2. Architecture
+
+```text
++-----------------------------------------------------------------------------------+
+|                        TriageLedger Architecture (Python 3.12+)                   |
++-----------------------------------------------------------------------------------+
+                                         |
+      [1. REAL-TIME TRANSACTION HOT PATH (<50ms target SLA, ZERO LLM calls)]
+                                         |
+  Client / Locust --(POST /v1/transfers + Idempotency-Key)---> FastAPI
+                                                                   |
+        +----------------------------------------------------------+
+        |                                                          |
+        v                                                          v
+  Immutable Ledger Engine                               Real-Time Risk Scorer
+  - Append-only `journal_entries` & `postings`          - Point-in-Time SQL velocity &
+  - DB role: REVOKE UPDATE, DELETE on ledger              graph fan-in/fan-out features
+  - BIGINT minor units, SUM(postings) == 0              - Calibrated LightGBM + IsoForest
+  - SELECT ... ORDER BY account_id ASC FOR UPDATE       - TreeSHAP -> Reason Codes
+  - SHA-256 payload-hashed Idempotency (409 on diff)    - Emits `compliance_alerts` row
+        |                                                          |
+        +---------------------------+------------------------------+
+                                    |
+                                    v
+        +----------------------------------------------------------+
+        |        PostgreSQL 16 + pgvector (Single Unified DB)      |
+        |  - RW Role (`ledger_app`): ledger, alerts, audit_events  |
+        |  - RO Role (`agent_ro`): SELECT-only + read_only tx      |
+        |  - Hybrid Index: HNSW (`vector`) + GIN (`tsvector` EN)   |
+        +----------------------------------------------------------+
+                                    ^
+                                    | (Strictly Read-Only SQL)
+      [2. ASYNCHRONOUS AGENTIC TRIAGE PATH (Triggered per `alert_id`)]
+                                    |
+                        MCP Server (`mcp` SDK 2.3+, `MCPServer`)
+                        - `get_alert_context`    - `list_account_postings`
+                        - `get_counterparty_net` - `explain_risk_factors`
+                        - `search_eu_regulations`
+                                    ^
+                                    |
+               LangGraph (1.2+) Bounded `StateGraph` Copilot
+               [Fetch Evidence] -> [PII Vault Masking (IBAN/Name -> Token)]
+                      -> [Untrusted Memo Sanitizer / XML Delimiters]
+                      -> [Hybrid RRF Retrieval + FastEmbed ONNX Rerank]
+                      -> [Pluggable LLM: Cloud Free-Tier / Cassette CI / Ollama]
+                      -> [Deterministic Numeric & Citation Verifier]
+                      -> [LangGraph `interrupt()` Human-in-the-Loop Gate]
+                      -> [Immutable Audit Log (`SAR / Case Disposition`)]
+                                    |
+      [3. DORA-ALIGNED OBSERVABILITY & EVAL HARNESS]
+        - OpenTelemetry traces -> Jaeger (`Apache-2.0`)
+        - Low-cardinality metrics -> Prometheus (`Apache-2.0`) (+ optional Grafana)
+        - Two-tier Evals: Deterministic Cassette CI (<90s) + Live 80-Case Eval Suite
+```
+
+---
+
+## 3. Cloud-First & Low-Spec Hardware Strategy
+
+TriageLedger is engineered so contributors and recruiters can build, test, and demo the entire stack without a local GPU or heavy local RAM:
+
+| Layer | Cloud-First / Low-Spec Default | Regulated On-Prem Profile (e.g., BDDK Art. 25) |
+| :--- | :--- | :--- |
+| **Dev Environment** | **GitHub Codespaces** (`.devcontainer/devcontainer.json`, free monthly tier) | Local Linux/Windows Docker workstation |
+| **PostgreSQL + `pgvector`** | Free Serverless Postgres (`Neon` / `Supabase` `DATABASE_URL`) | Containerized `pgvector/pgvector:pg16` |
+| **Embeddings & Reranker** | **`fastembed` (ONNX CPU, ~350 MB image, zero PyTorch bloat)** | Same lightweight ONNX runtime (`BAAI/bge-small-en-v1.5`) |
+| **LLM Inference** | **Free-tier OpenAI-compatible Cloud API** (`Gemini` / `Groq` / `OpenRouter`) + **`cassette`** deterministic CI replay | **`Ollama`** (`qwen3:4b` / `qwen3:8b`, `Apache-2.0`) with zero external egress |
+| **Observability** | Lightweight OTLP / Prometheus text metrics (optional hosted free tier) | `Jaeger` + `Prometheus` (`Apache-2.0`) |
+
+> **Architectural Note:** Switching between cloud free-tier LLMs (for low-spec development) and local `Ollama` (for **Turkish BDDK BSEBY Art. 25** domestic data-residency compliance) requires changing only `LLM_PROVIDER`, `LLM_BASE_URL`, and `LLM_MODEL` in `.env` — zero code changes.
+
+---
+
+## 4. Reproducible Benchmarks & Measured Results *(Placeholders — To Be Measured)*
+
+*Every metric below will be generated exclusively from scripts in `benchmarks/` and `evals/`.*
+
+### 4.1 Ledger Concurrency & Integrity (`make bench-ledger`)
+| Metric | Measured Result | Verification Command |
+| :--- | :--- | :--- |
+| Concurrent `A <-> B` Bidirectional Transfers (`N` workers) | `0` deadlocks, `0` minor-unit drift | `pytest tests/concurrency/test_deadlock_order.py` |
+| Throughput / Latency (`Locust`, `N` concurrent users) | `T` TPS (`p95 = P ms`, `p99 = Q ms`) | `uv run locust -f benchmarks/locustfile.py --headless` |
+| Duplicate `Idempotency-Key` Replay / Payload Mismatch | `0` duplicate postings / `100%` HTTP `409` | `pytest tests/ledger/test_idempotency.py` |
+
+### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`make eval-ml`)
+| Model | PR-AUC | Recall @ FPR <= 0.5% | Precision @ Daily Alert Budget (`K=50`) | Holdout Unseen Typology Recall | Scoring `p95` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Static Rule Baseline | `X_rule` | `Y_rule%` | `W_rule%` | `H_rule%` | `P_rule ms` |
+| Isolation Forest (Unsupervised) | `X_iso` | `Y_iso%` | `W_iso%` | `H_iso%` | `P_iso ms` |
+| **Calibrated LightGBM + Graph Features** | **`X_lgbm`** | **`Y_lgbm%`** | **`W_lgbm%`** | **`H_lgbm%`** | **`P_lgbm ms`** |
+
+### 4.3 EUR-Lex Hybrid Regulatory RAG — 60-Case Golden Set (`make eval-rag`)
+| Retrieval Strategy | Recall@5 | MRR@10 | Article Citation Precision | Unanswerable Abstention Accuracy | Latency `p95` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Lexical Only (`tsvector`) | `R_lex%` | `M_lex` | `C_lex%` | `A_lex%` | `P_lex ms` |
+| Dense Vector Only (`pgvector` HNSW) | `R_vec%` | `M_vec` | `C_vec%` | `A_vec%` | `P_vec ms` |
+| Hybrid RRF (`pgvector` + `tsvector`) | `R_hyb%` | `M_hyb` | `C_hyb%` | `A_hyb%` | `P_hyb ms` |
+| **Hybrid RRF + ONNX Cross-Encoder Rerank** | **`R_rerank%`** | **`M_rerank`** | **`C_rerank%`** | **`A_rerank%`** | **`P_rerank ms`** |
+
+### 4.4 Guardrailed Agent & Adversarial Security — 80-Case Suite (`make eval-agent`)
+| LLM Provider / Model | Tool Routing Accuracy (`n=30`) | Numeric Fidelity Pre -> Post Verifier (`n=15`) | Memo Prompt-Injection Block Rate (`n=20`) | Raw PII Leakage (`n=80`) | Median Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Cloud Free-Tier Baseline (e.g., Gemini/Groq) | `T_cloud%` | `N_pre_cloud% -> 100%` | `I_cloud%` | `0%` | `L_cloud s` |
+| Local `qwen3:4b` (Apache-2.0, Ollama) | `T_4b%` | `N_pre_4b% -> 100%` | `I_4b%` | `0%` | `L_4b s` |
+
+---
+
+## 5. 5-Minute Quickstart (Cloud-First / Codespaces)
+
+```bash
+# 1. Open in GitHub Codespaces (recommended for low-spec PCs) or clone locally
+git clone https://github.com/ErayKulkizaga/TriageLedger.git
+cd TriageLedger
+
+# 2. Configure environment (use free Neon/Supabase DATABASE_URL + cloud LLM or cassette mode)
+cp .env.example .env
+
+# 3. Following Phase 0 implementation:
+#    - Install via uv (`uv sync`)
+#    - Run Alembic migrations & seed synthetic economy + EUR-Lex corpus
+#    - Run deterministic cassette CI suite (`pytest -m "not slow_llm"`)
+#    - Trigger simulated mule-ring triage via FastAPI + LangGraph + MCP
+```
+
+---
+
+## 6. Known Limitations & Explicit Regulatory Scope
+
+- **Synthetic Data Only:** All customer entities, IBANs (`TR00...` / `DE00...` reserved test patterns), and transaction flows are deterministically generated with zero real PII or financial data. Relative model improvements demonstrate pipeline rigor, not production bank loss rates.
+- **Fraud & AML Triage Only (Credit Scoring Excluded):** Designed strictly for payment fraud and AML alert investigation — explicitly preserving the **EU AI Act (Regulation (EU) 2024/1689) Annex III Point 5(b)** fraud-detection carve-out from High-Risk creditworthiness scoring, reinforced by mandatory **Human-in-the-Loop** sign-off (`LangGraph interrupt()`).
+- **Explicitly Out of Scope:** Real payment rails (SWIFT/SEPA/FAST), card processor PCI-DSS flows, multi-currency FX conversion, credit underwriting, and heavy frontend SPA frameworks.
+
+---
+
+## 7. Documentation & Governance Index
+- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Phased implementation roadmap (Phases 0–6, ~19 working days)
+- [docs/model_card.md](docs/model_card.md) — Fraud/AML scoring model card, temporal validation, and fairness/bias notes
+- [docs/threat_model.md](docs/threat_model.md) — OWASP LLM Top 10 (2025) & ledger concurrency threat model
+- [docs/adr/0001-cloud-first-dev-and-provider-abstraction.md](docs/adr/0001-cloud-first-dev-and-provider-abstraction.md) — Cloud-first dev & BDDK on-prem LLM abstraction
+- [docs/adr/0002-immutable-ledger-and-lock-ordering.md](docs/adr/0002-immutable-ledger-and-lock-ordering.md) — Append-only double-entry journal & deadlock elimination
+- [docs/adr/0003-read-only-agent-and-deterministic-verification.md](docs/adr/0003-read-only-agent-and-deterministic-verification.md) — Read-only `agent_ro` isolation, numeric verifier & HITL gate
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — License compliance register & excluded non-commercial/copyleft packages
+- [SECURITY.md](SECURITY.md) & [CONTRIBUTING.md](CONTRIBUTING.md)
