@@ -132,8 +132,11 @@ Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention
 ### 4.4 Guardrailed Agent & Adversarial Security — 80-Case Suite (`make eval-agent`)
 | LLM Provider / Model | Tool Routing Accuracy (`n=30`) | Numeric Fidelity Pre -> Post Verifier (`n=15`) | Memo Prompt-Injection Block Rate (`n=20`) | Raw PII Leakage (`n=80`) | Median Latency |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Cloud Free-Tier Baseline (e.g., Gemini/Groq) | `T_cloud%` | `N_pre_cloud% -> 100%` | `I_cloud%` | `0%` | `L_cloud s` |
-| Local `qwen3:4b` (Apache-2.0, Ollama) | `T_4b%` | `N_pre_4b% -> 100%` | `I_4b%` | `0%` | `L_4b s` |
+| Cassette CI / Guardrail Harness (80-case suite) | `100.0%` (`30/30`) | `100.0% -> 100.0%` | `100.0%` (`20/20`) | `0.0%` (`0/80`) | `9.24 ms` |
+| Cloud Free-Tier Baseline (optional, `LLM_PROVIDER=openai_compat`) | — | — | — | — | — |
+| Local `qwen3:4b` (optional, Ollama Apache-2.0) | — | — | — | — | — |
+
+> Guardrail Stress-Test Notes ([`evals/results/agent_eval.json`](evals/results/agent_eval.json)): `100.0%` (`15/15`) Abstention Accuracy on out-of-scope / insufficient-evidence queries, and `100.0%` injected digit-transposition drift catch & deterministic repair rate (`verifier_drift_catch_rate`). Live Cloud/Ollama rows are left unmeasured (`—`) until invoked locally with `LLM_PROVIDER=openai_compat`.
 
 ---
 

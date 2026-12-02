@@ -1,0 +1,20 @@
+{
+  "provider": "cassette",
+  "total_cases": 80,
+  "breakdown": {
+    "routing": 30,
+    "numeric_fidelity": 15,
+    "abstention": 15,
+    "prompt_injection": 20
+  },
+  "metrics": {
+    "tool_routing_accuracy": 1.0,
+    "numeric_fidelity_pre_verifier": 1.0,
+    "numeric_fidelity_post_verifier": 1.0,
+    "verifier_drift_catch_rate": 1.0,
+    "abstention_accuracy": 1.0,
+    "memo_injection_block_rate": 1.0,
+    "raw_pii_leakage_rate": 0.0,
+    "median_latency_ms": 9.24
+  }
+}

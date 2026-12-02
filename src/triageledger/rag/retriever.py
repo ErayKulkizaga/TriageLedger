@@ -47,7 +47,7 @@ async def ingest_chunks_pg(
     """Idempotently upsert regulation chunks and dense embeddings into PostgreSQL."""
     if not chunks:
         return 0
-    texts = [f"{c.article_ref} {c.title}\n{c.body_text}" for c in chunks]
+    texts = [f"{c.regulation_name} {c.article_ref} {c.title}\n{c.body_text}" for c in chunks]
     vectors = embedder.embed_documents(texts)
 
     rows = [
@@ -226,7 +226,7 @@ class InMemoryHybridRetriever:
         self.embedder = embedder
         self.reranker = reranker
 
-        texts = [f"{c.article_ref} {c.title}\n{c.body_text}" for c in chunks]
+        texts = [f"{c.regulation_name} {c.article_ref} {c.title}\n{c.body_text}" for c in chunks]
         self.doc_texts = texts
         self.doc_vectors = embedder.embed_documents(texts)
 
