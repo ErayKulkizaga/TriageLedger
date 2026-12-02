@@ -21,6 +21,10 @@ dependencies = [
     "alembic>=1.14.0",
     "pgvector>=0.3.6",
     "structlog>=24.4.0",
+    "numpy>=2.1.0",
+    "pandas>=2.2.0",
+    "pyarrow>=18.0.0",
+    "faker>=33.0.0",
 ]
 
 [project.optional-dependencies]
