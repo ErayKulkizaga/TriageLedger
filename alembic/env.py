@@ -4,6 +4,7 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 
+import triageledger.ledger.models  # noqa: F401
 from alembic import context
 from triageledger.config import get_settings
 from triageledger.db import Base
