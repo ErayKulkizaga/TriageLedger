@@ -35,6 +35,8 @@ class AccountResponse(BaseModel):
     currency: str
     status: Literal["active", "frozen"]
     balance_minor: int
+    held_minor: int = 0
+    available_balance_minor: int
     created_at: datetime
 
 
@@ -88,3 +90,86 @@ class ReconciliationResponse(BaseModel):
     is_balanced: bool
     mismatches: list[ReconciliationMismatch]
     created_at: datetime
+
+
+class CreateHoldRequest(BaseModel):
+    """Request to reserve funds in a two-phase pending hold pending compliance triage."""
+
+    source_account_id: int = Field(gt=0)
+    dest_account_id: int = Field(gt=0)
+    currency: str = Field(min_length=3, max_length=3)
+    amount_minor: int = Field(gt=0)
+    reason: str = Field(default="risk_hold", max_length=256)
+    memo: str = Field(default="", max_length=512)
+
+    @field_validator("currency")
+    @classmethod
+    def check_currency(cls, value: str) -> str:
+        return _validate_iso_currency(value)
+
+
+class ResolveHoldRequest(BaseModel):
+    """Payload supplied by an analyst or HITL gate when capturing or voiding a hold."""
+
+    actor: str = Field(default="compliance_analyst", min_length=1, max_length=128)
+    reason: str = Field(default="", max_length=256)
+
+
+class HoldResponse(BaseModel):
+    """Two-phase pending/captured/voided hold state."""
+
+    hold_id: int
+    idempotency_key: str
+    source_account_id: int
+    dest_account_id: int
+    currency: str
+    amount_minor: int
+    status: Literal["pending", "captured", "voided"]
+    reason: str
+    captured_journal_entry_id: int | None = None
+    replayed: bool = False
+    created_at: datetime
+    resolved_at: datetime | None = None
+
+
+class ExternalSettlementRecord(BaseModel):
+    """Single settlement line reported by an external PSP / CAMT.053 statement."""
+
+    external_tx_ref: str = Field(min_length=1, max_length=128)
+    currency: str = Field(min_length=3, max_length=3)
+    amount_minor: int = Field(gt=0)
+
+    @field_validator("currency")
+    @classmethod
+    def check_currency(cls, value: str) -> str:
+        return _validate_iso_currency(value)
+
+
+class SettlementReconciliationRequest(BaseModel):
+    """3-way reconciliation batch comparing external records against internal journal entries."""
+
+    batch_ref: str = Field(min_length=1, max_length=64)
+    records: list[ExternalSettlementRecord]
+    expected_internal_refs: list[str] = Field(default_factory=list)
+
+
+class SettlementBreakItem(BaseModel):
+    """Single break discovered during external settlement reconciliation."""
+
+    break_type: Literal["MISSING_INTERNAL", "MISSING_EXTERNAL", "AMOUNT_MISMATCH"]
+    external_tx_ref: str
+    journal_entry_id: int | None = None
+    expected_amount_minor: int | None = None
+    actual_amount_minor: int | None = None
+    currency: str
+
+
+class SettlementReconciliationResponse(BaseModel):
+    """Summary of a 3-way external settlement reconciliation batch."""
+
+    batch_ref: str
+    matched_count: int
+    missing_internal_count: int
+    missing_external_count: int
+    amount_mismatch_count: int
+    breaks: list[SettlementBreakItem]

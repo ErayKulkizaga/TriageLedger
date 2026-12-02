@@ -1,11 +1,17 @@
-"""FastAPI router exposing double-entry ledger and reconciliation endpoints."""
+"""FastAPI router exposing double-entry ledger, two-phase holds, and reconciliation endpoints."""
 
 from fastapi import APIRouter, Header, HTTPException, Request, status
 
+from triageledger.ledger.holds import capture_hold, create_hold, void_hold
 from triageledger.ledger.schemas import (
     AccountResponse,
     CreateAccountRequest,
+    CreateHoldRequest,
+    HoldResponse,
     ReconciliationResponse,
+    ResolveHoldRequest,
+    SettlementReconciliationRequest,
+    SettlementReconciliationResponse,
     TransferRequest,
     TransferResponse,
 )
@@ -16,6 +22,7 @@ from triageledger.ledger.service import (
     post_transfer,
     run_reconciliation,
 )
+from triageledger.ledger.settlement import reconcile_external_settlement
 
 router = APIRouter(prefix="/v1", tags=["ledger"])
 
@@ -51,6 +58,62 @@ async def post_transfer_endpoint(
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
+@router.post("/holds", response_model=HoldResponse, status_code=status.HTTP_201_CREATED)
+async def create_hold_endpoint(
+    payload: CreateHoldRequest,
+    request: Request,
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=1, max_length=128),
+) -> HoldResponse:
+    try:
+        return await create_hold(request.app.state.rw_engine, payload, idempotency_key)
+    except LedgerError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/holds/{hold_id}/capture", response_model=HoldResponse)
+async def capture_hold_endpoint(
+    hold_id: int,
+    request: Request,
+    payload: ResolveHoldRequest | None = None,
+) -> HoldResponse:
+    resolved = payload or ResolveHoldRequest()
+    try:
+        return await capture_hold(
+            request.app.state.rw_engine,
+            hold_id,
+            actor=resolved.actor,
+            reason=resolved.reason,
+        )
+    except LedgerError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/holds/{hold_id}/void", response_model=HoldResponse)
+async def void_hold_endpoint(
+    hold_id: int,
+    request: Request,
+    payload: ResolveHoldRequest | None = None,
+) -> HoldResponse:
+    resolved = payload or ResolveHoldRequest()
+    try:
+        return await void_hold(
+            request.app.state.rw_engine,
+            hold_id,
+            actor=resolved.actor,
+            reason=resolved.reason,
+        )
+    except LedgerError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
 @router.post("/reconciliation/run", response_model=ReconciliationResponse)
 async def run_reconciliation_endpoint(request: Request) -> ReconciliationResponse:
     return await run_reconciliation(request.app.state.rw_engine)
+
+
+@router.post("/reconciliation/settlement", response_model=SettlementReconciliationResponse)
+async def reconcile_settlement_endpoint(
+    payload: SettlementReconciliationRequest,
+    request: Request,
+) -> SettlementReconciliationResponse:
+    return await reconcile_external_settlement(request.app.state.rw_engine, payload)

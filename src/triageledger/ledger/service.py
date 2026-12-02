@@ -61,6 +61,14 @@ class AccountFrozenError(LedgerError):
     status_code = 423
 
 
+class HoldNotFoundError(LedgerError):
+    status_code = 404
+
+
+class HoldAlreadyResolvedError(LedgerError):
+    status_code = 409
+
+
 def compute_request_hash(payload: dict[str, Any]) -> str:
     """Compute a deterministic SHA-256 hex digest of a canonical JSON payload."""
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
@@ -68,13 +76,17 @@ def compute_request_hash(payload: dict[str, Any]) -> str:
 
 
 def _account_to_response(row: Any) -> AccountResponse:
+    balance_minor = int(row["balance_minor"])
+    held_minor = int(row.get("held_minor", 0))
     return AccountResponse(
         id=int(row["id"]),
         external_ref=str(row["external_ref"]),
         account_type=cast(Literal["customer", "system"], row["account_type"]),
         currency=str(row["currency"]),
         status=cast(Literal["active", "frozen"], row["status"]),
-        balance_minor=int(row["balance_minor"]),
+        balance_minor=balance_minor,
+        held_minor=held_minor,
+        available_balance_minor=balance_minor - held_minor,
         created_at=row["created_at"],
     )
 
@@ -92,6 +104,7 @@ async def create_account(engine: AsyncEngine, req: CreateAccountRequest) -> Acco
                     currency=req.currency,
                     status="active",
                     balance_minor=0,
+                    held_minor=0,
                     created_at=now,
                 )
                 .returning(
@@ -101,6 +114,7 @@ async def create_account(engine: AsyncEngine, req: CreateAccountRequest) -> Acco
                     Account.currency,
                     Account.status,
                     Account.balance_minor,
+                    Account.held_minor,
                     Account.created_at,
                 )
             )
@@ -137,6 +151,7 @@ async def get_account(engine: AsyncEngine, account_id: int) -> AccountResponse:
                 Account.currency,
                 Account.status,
                 Account.balance_minor,
+                Account.held_minor,
                 Account.created_at,
             ).where(Account.id == account_id)
         )
@@ -194,7 +209,7 @@ async def post_transfer(
             (
                 await conn.execute(
                     text(
-                        "SELECT id, account_type, currency, status, balance_minor "
+                        "SELECT id, account_type, currency, status, balance_minor, held_minor "
                         "FROM accounts "
                         "WHERE id = ANY(:ids) "
                         "ORDER BY id ASC "
@@ -225,12 +240,14 @@ async def post_transfer(
             raise AccountFrozenError(f"Destination account {req.dest_account_id} is frozen")
 
         source_bal = int(source["balance_minor"])
+        source_held = int(source["held_minor"])
+        source_available = source_bal - source_held
         dest_bal = int(dest["balance_minor"])
 
-        if str(source["account_type"]) != "system" and source_bal < req.amount_minor:
+        if str(source["account_type"]) != "system" and source_available < req.amount_minor:
             raise InsufficientFundsError(
-                f"Account {req.source_account_id} has insufficient balance "
-                f"({source_bal} < {req.amount_minor})"
+                f"Account {req.source_account_id} has insufficient available balance "
+                f"({source_available} < {req.amount_minor})"
             )
 
         journal_row = (

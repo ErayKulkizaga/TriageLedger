@@ -29,6 +29,11 @@ class Account(Base):
             "account_type = 'system' OR balance_minor >= 0",
             name="customer_non_negative_balance",
         ),
+        CheckConstraint("held_minor >= 0", name="held_minor_non_negative"),
+        CheckConstraint(
+            "account_type = 'system' OR (balance_minor - held_minor) >= 0",
+            name="customer_non_negative_available",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -37,6 +42,7 @@ class Account(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
     balance_minor: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    held_minor: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -116,6 +122,79 @@ class ReconciliationRun(Base):
     global_net_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
     mismatched_accounts: Mapped[int] = mapped_column(Integer, nullable=False)
     details_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+    )
+
+
+class PendingHold(Base):
+    """Two-phase fund reservation awaiting compliance capture or void disposition."""
+
+    __tablename__ = "pending_holds"
+    __table_args__ = (
+        CheckConstraint("amount_minor > 0", name="amount_minor_positive"),
+        CheckConstraint("status IN ('pending', 'captured', 'voided')", name="status_valid"),
+        Index("ix_pending_holds_source_status", "source_account_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    source_account_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("accounts.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    dest_account_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("accounts.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    amount_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    reason: Mapped[str] = mapped_column(String(256), nullable=False, default="")
+    memo: Mapped[str] = mapped_column(String(512), nullable=False, default="")
+    captured_journal_entry_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("journal_entries.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReconciliationBreak(Base):
+    """Discrepancy surfaced during 3-way external PSP settlement reconciliation."""
+
+    __tablename__ = "reconciliation_breaks"
+    __table_args__ = (
+        CheckConstraint(
+            "break_type IN ('MISSING_INTERNAL', 'MISSING_EXTERNAL', 'AMOUNT_MISMATCH')",
+            name="break_type_valid",
+        ),
+        CheckConstraint("status IN ('open', 'resolved')", name="status_valid"),
+        Index("ix_reconciliation_breaks_batch_type", "batch_ref", "break_type"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    batch_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    break_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    external_tx_ref: Mapped[str] = mapped_column(String(128), nullable=False)
+    journal_entry_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("journal_entries.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    expected_amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    actual_amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
