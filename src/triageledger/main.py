@@ -10,6 +10,7 @@ from triageledger import __version__
 from triageledger.config import Settings, get_settings
 from triageledger.db import check_db_readiness, create_ro_engine, create_rw_engine
 from triageledger.ledger.router import router as ledger_router
+from triageledger.risk.router import router as risk_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(ledger_router)
+    app.include_router(risk_router)
     return app
 
 

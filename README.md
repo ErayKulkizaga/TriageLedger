@@ -109,12 +109,15 @@ TriageLedger is engineered so contributors and recruiters can build, test, and d
 | Throughput / Latency (`Locust`, `N` concurrent users) | `T` TPS (`p95 = P ms`, `p99 = Q ms`) | `locust -f benchmarks/locustfile.py --headless` |
 | Duplicate `Idempotency-Key` Replay / Payload Mismatch | `0` duplicate postings / `100%` HTTP `409` *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
 
-### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`make eval-ml`)
-| Model | PR-AUC | Recall @ FPR <= 0.5% | Precision @ Daily Alert Budget (`K=50`) | Holdout Unseen Typology Recall | Scoring `p95` |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Static Rule Baseline | `X_rule` | `Y_rule%` | `W_rule%` | `H_rule%` | `P_rule ms` |
-| Isolation Forest (Unsupervised) | `X_iso` | `Y_iso%` | `W_iso%` | `H_iso%` | `P_iso ms` |
-| **Calibrated LightGBM + Graph Features** | **`X_lgbm`** | **`Y_lgbm%`** | **`W_lgbm%`** | **`H_lgbm%`** | **`P_lgbm ms`** |
+### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`python -m triageledger.risk.cli`)
+Measured on `14,983` Out-of-Time test transactions (`231` positives across Days `65–89`, `seed=42`; full JSON in [evals/results/ml_benchmark.json](evals/results/ml_benchmark.json)):
+
+| Model | PR-AUC | Recall @ FPR <= 0.5% | Recall @ Daily Alert Budget (`K=50`) | Brier / ECE | Holdout Unseen Typology Recall (`@hold` / `@0.5% FPR`) | Single-Row `p95` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Static Rule Baseline | `0.8557` | `81.82%` | `100.00%` | `0.00815` / `0.01589` | `5.26%` / `100.00%` | `—` |
+| Isolation Forest (Unsupervised) | `0.3785` | `0.87%` | `97.40%` | `0.02367` / `0.08393` | `92.98%` / `0.00%` | `—` |
+| LightGBM (Raw) | `0.9256` | `92.64%` | `97.40%` | `0.00976` / `0.01070` | `14.04%` / `77.19%` | `—` |
+| **Platt-Calibrated LightGBM + Anomaly Ensemble** | **`0.9439`** | **`93.07%`** | **`98.70%`** | **`0.00345` / `0.00214`** | **`47.37%` / `78.95%`** | **`0.801 ms`** |
 
 ### 4.3 EUR-Lex Hybrid Regulatory RAG — 60-Case Golden Set (`make eval-rag`)
 | Retrieval Strategy | Recall@5 | MRR@10 | Article Citation Precision | Unanswerable Abstention Accuracy | Latency `p95` |

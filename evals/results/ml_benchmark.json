@@ -1,0 +1,128 @@
+{
+  "seed": 42,
+  "dataset_summary": {
+    "seed": 42,
+    "num_accounts": 1500,
+    "num_transactions": 55000,
+    "fraud_count": 608,
+    "fraud_rate": 0.011055,
+    "benign_twin_count": 2663,
+    "holdout_typology_count": 57,
+    "typology_counts": {
+      "benign_retail": 51729,
+      "benign_payroll_employer": 1258,
+      "benign_rent_split_host": 720,
+      "benign_marketplace_hub": 685,
+      "mule_rapid_passthrough": 165,
+      "ato_takeover": 138,
+      "structuring_smurfing": 136,
+      "card_testing_probe": 112,
+      "holdout_dormant_drain": 57
+    },
+    "dataset_sha256": "87f4650d135e966e9a3598f430baa742896df2d48ba200503246eda9be8bc876"
+  },
+  "splits": {
+    "train_rows": 30748,
+    "train_matured_positives": 151,
+    "val_rows": 9269,
+    "val_positives": 75,
+    "oot_test_rows": 14983,
+    "oot_test_positives": 231
+  },
+  "routing_thresholds": {
+    "sca_threshold": 0.075,
+    "hold_threshold": 0.15,
+    "oot_auto_approve_count": 14756,
+    "oot_step_up_sca_count": 18,
+    "oot_hold_for_triage_count": 209
+  },
+  "single_row_p95_latency_ms": 0.801,
+  "subgroup_slices": {
+    "new_beneficiary_pr_auc": 0.9589,
+    "repeat_beneficiary_pr_auc": 0.901,
+    "high_ticket_pr_auc": 0.9467,
+    "low_ticket_pr_auc": 0.9435
+  },
+  "sample_top_alert_reasons": [
+    {
+      "reason_code": "RC_06_HIGH_TICKET_AMOUNT",
+      "feature": "amount_minor",
+      "description": "Unusually large minor-unit transfer amount",
+      "shap_value": 5.891794
+    },
+    {
+      "reason_code": "RC_05_DORMANT_ACCOUNT_WAKEUP",
+      "feature": "hours_since_last_tx",
+      "description": "Sudden activity following extended account dormancy or rapid burst",
+      "shap_value": 1.590867
+    },
+    {
+      "reason_code": "RC_04_SUB_THRESHOLD_STRUCTURING",
+      "feature": "near_threshold_flag",
+      "description": "Transfer amount clustered just below regulatory EUR 10k threshold",
+      "shap_value": 1.361844
+    }
+  ],
+  "models": [
+    {
+      "model": "rule_baseline",
+      "pr_auc": 0.8557,
+      "recall_at_fpr_0_5pct": 0.8182,
+      "precision_at_k_25": 0.3584,
+      "precision_at_k_50": 0.1848,
+      "recall_at_k_50": 1.0,
+      "precision_at_k_100": 0.0924,
+      "benign_twin_fpr_at_hold": 0.0,
+      "holdout_typology_recall_at_hold": 0.0526,
+      "holdout_typology_recall_at_fpr_0_5": 1.0,
+      "brier_score": 0.008152,
+      "ece": 0.015886,
+      "score_psi_vs_val": 0.0
+    },
+    {
+      "model": "isolation_forest",
+      "pr_auc": 0.3785,
+      "recall_at_fpr_0_5pct": 0.0087,
+      "precision_at_k_25": 0.3568,
+      "precision_at_k_50": 0.18,
+      "recall_at_k_50": 0.974,
+      "precision_at_k_100": 0.09,
+      "benign_twin_fpr_at_hold": 0.4088,
+      "holdout_typology_recall_at_hold": 0.9298,
+      "holdout_typology_recall_at_fpr_0_5": 0.0,
+      "brier_score": 0.023674,
+      "ece": 0.08393,
+      "score_psi_vs_val": 0.004891
+    },
+    {
+      "model": "lightgbm_raw",
+      "pr_auc": 0.9256,
+      "recall_at_fpr_0_5pct": 0.9264,
+      "precision_at_k_25": 0.3584,
+      "precision_at_k_50": 0.18,
+      "recall_at_k_50": 0.974,
+      "precision_at_k_100": 0.0904,
+      "benign_twin_fpr_at_hold": 0.0,
+      "holdout_typology_recall_at_hold": 0.1404,
+      "holdout_typology_recall_at_fpr_0_5": 0.7719,
+      "brier_score": 0.009764,
+      "ece": 0.010695,
+      "score_psi_vs_val": 0.002331
+    },
+    {
+      "model": "lightgbm_calibrated_ensemble",
+      "pr_auc": 0.9439,
+      "recall_at_fpr_0_5pct": 0.9307,
+      "precision_at_k_25": 0.3648,
+      "precision_at_k_50": 0.1824,
+      "recall_at_k_50": 0.987,
+      "precision_at_k_100": 0.0912,
+      "benign_twin_fpr_at_hold": 0.0055,
+      "holdout_typology_recall_at_hold": 0.4737,
+      "holdout_typology_recall_at_fpr_0_5": 0.7895,
+      "brier_score": 0.003447,
+      "ece": 0.002144,
+      "score_psi_vs_val": 0.00489
+    }
+  ]
+}
