@@ -1,0 +1,55 @@
+{
+  "celex_id": "32024R1624",
+  "regulation_name": "EU AMLR (Regulation (EU) 2024/1624)",
+  "jurisdiction": "EU",
+  "license": "CC BY 4.0 (Commission Decision 2011/833/EU)",
+  "attribution": "© European Union, https://eur-lex.europa.eu, 1998-2026",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2024/1624/oj",
+  "articles": [
+    {
+      "article_ref": "Art-19",
+      "title": "Application of Customer Due Diligence (CDD)",
+      "body_text": "Article 19 requires obliged entities to apply Customer Due Diligence measures when establishing a business relationship, when carrying out an occasional transaction amounting to EUR 10,000 or more (whether single or linked operations), or whenever there is a suspicion of money laundering or terrorist financing regardless of any monetary threshold or derogation."
+    },
+    {
+      "article_ref": "Art-20",
+      "title": "Customer Due Diligence Measures",
+      "body_text": "Article 20 specifies that Customer Due Diligence includes identifying the customer and verifying identity on reliable independent sources, identifying beneficial owners, assessing and obtaining information on the purpose and intended nature of the business relationship, and conducting ongoing monitoring under Article 25."
+    },
+    {
+      "article_ref": "Art-25",
+      "title": "Ongoing Monitoring of Business Relationships and Transactions",
+      "body_text": "Article 25 requires obliged entities to conduct ongoing monitoring of the business relationship, including scrutiny of transactions undertaken throughout the course of that relationship to ensure transactions are consistent with the obliged entity's knowledge of the customer, business and risk profile, and source of funds."
+    },
+    {
+      "article_ref": "Art-34",
+      "title": "Enhanced Due Diligence (EDD) for Complex or Unusual Transactions",
+      "body_text": "Article 34 requires obliged entities to examine the background and purpose of all complex or unusually large transactions, unusual patterns of transactions without apparent economic or lawful purpose, and increase monitoring of the business relationship to determine whether those transactions appear suspicious under Article 69."
+    },
+    {
+      "article_ref": "Art-69",
+      "title": "Reporting of Suspicions (STR) to the FIU",
+      "body_text": "Article 69 obliges entities to promptly file a Suspicious Transaction Report (STR) with the Financial Intelligence Unit on their own initiative where they know, suspect, or have reasonable grounds to suspect that funds or activities—regardless of the amount involved—are proceeds of criminal activity or linked to terrorist financing, subject to transaction postponement under Article 71."
+    },
+    {
+      "article_ref": "Art-71",
+      "title": "Refraining from Carrying Out Suspicious Transactions (Pre-Execution Hold)",
+      "body_text": "Article 71 requires obliged entities to refrain from carrying out transactions they know or suspect to be related to proceeds of criminal activity or terrorist financing until they have completed the suspicious report under Article 69 and complied with any specific instructions from the Financial Intelligence Unit, placing funds on a temporary compliance hold."
+    },
+    {
+      "article_ref": "Art-73",
+      "title": "Prohibition of Disclosure (Tipping-Off Ban)",
+      "body_text": "Article 73 strictly prohibits obliged entities, their directors, and employees from disclosing to the customer concerned or to third persons that information is being, will be, or has been transmitted to the Financial Intelligence Unit pursuant to Article 69, or that a money laundering analysis is being carried out."
+    },
+    {
+      "article_ref": "Art-77",
+      "title": "Record Retention",
+      "body_text": "Article 77 requires obliged entities to retain Customer Due Diligence documents, transaction records, supporting evidence, and internal investigation audit trails for a period of five years after the end of a business relationship or after the date of an occasional transaction."
+    },
+    {
+      "article_ref": "Art-80",
+      "title": "EU-Wide Limit on Large Cash Payments",
+      "body_text": "Article 80 establishes a directly applicable Union-wide limit prohibiting persons trading in goods or providing services from accepting or making a payment in cash of an amount exceeding EUR 10,000 (or equivalent in another currency), whether executed in a single transaction or several linked operations."
+    }
+  ]
+}

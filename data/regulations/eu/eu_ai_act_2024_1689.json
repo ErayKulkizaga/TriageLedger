@@ -1,0 +1,55 @@
+{
+  "celex_id": "32024R1689",
+  "regulation_name": "EU AI Act (Regulation (EU) 2024/1689)",
+  "jurisdiction": "EU",
+  "license": "CC BY 4.0 (Commission Decision 2011/833/EU)",
+  "attribution": "© European Union, https://eur-lex.europa.eu, 1998-2026",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+  "articles": [
+    {
+      "article_ref": "Art-5",
+      "title": "Prohibited AI Practices",
+      "body_text": "Article 5 prohibits AI systems that deploy subliminal or purposefully manipulative techniques, exploit vulnerabilities of natural persons, or perform biometric categorization or social scoring leading to detrimental or unfavorable treatment unrelated to the context in which data was collected."
+    },
+    {
+      "article_ref": "Art-6",
+      "title": "Classification Rules for High-Risk AI Systems",
+      "body_text": "Article 6(2) classifies AI systems referred to in Annex III as high-risk. Under Article 6(3), an AI system listed in Annex III Point 5(b) is not considered high-risk if it does not pose a significant risk of harm to the health, safety, or fundamental rights of natural persons, provided it performs a narrow procedural task or detects decision-making patterns without replacing human assessment. Creditworthiness scoring falls under Annex III Point 5(b), whereas financial fraud detection is explicitly carved out."
+    },
+    {
+      "article_ref": "Art-9",
+      "title": "Risk Management System",
+      "body_text": "Article 9 requires a continuous, iterative risk management system planned and run throughout the entire lifecycle of a high-risk AI system, identifying foreseeable risks, estimating post-market performance, and implementing targeted risk mitigation controls and testing against golden benchmarks."
+    },
+    {
+      "article_ref": "Art-10",
+      "title": "Data and Data Governance",
+      "body_text": "Article 10 mandates that training, validation, and testing datasets for high-risk AI systems be subject to appropriate data governance practices covering design choices, data collection origin, bias examination, and elimination of data gaps or temporal leakage."
+    },
+    {
+      "article_ref": "Art-12",
+      "title": "Record-Keeping and Automatic Event Logging",
+      "body_text": "Article 12 requires high-risk AI systems to technically allow for the automatic recording of events (logs) over the lifetime of the system, enabling traceability of model outputs, input periods, reference databases, and human oversight verification actions under Article 14."
+    },
+    {
+      "article_ref": "Art-13",
+      "title": "Transparency and Provision of Information to Deployers",
+      "body_text": "Article 13 requires AI systems to be sufficiently transparent to enable deployers to interpret system output and use it appropriately, documenting intended purpose, accuracy metrics, known limitations, subgroup stability, and human oversight measures under Article 14."
+    },
+    {
+      "article_ref": "Art-14",
+      "title": "Human Oversight",
+      "body_text": "Article 14 requires high-risk AI systems to be designed with effective human-machine interface tools so natural persons can oversee operation, remain aware of automation bias, correctly interpret outputs, decide not to use the system, or interrupt and override automated decisions via a stop or human-in-the-loop gate."
+    },
+    {
+      "article_ref": "Art-50",
+      "title": "Transparency Obligations for Certain AI Systems",
+      "body_text": "Article 50 requires providers to ensure AI systems intended to interact directly with natural persons inform them that they are interacting with an AI system, and requires synthetic text or media outputs to be marked in a machine-readable format. Transparency obligations under Article 50 apply from August 2, 2026."
+    },
+    {
+      "article_ref": "Annex-III-5b",
+      "title": "Annex III Point 5(b) — Creditworthiness vs Financial Fraud Carve-Out",
+      "body_text": "Annex III Point 5(b) designates as high-risk AI systems intended to be used to evaluate the creditworthiness of natural persons or establish their credit score, with the explicit exception of AI systems used for the purpose of detecting financial fraud. Fraud and AML triage engines are therefore exempt from Annex III Point 5(b) high-risk classification provided scores are not coupled into credit underwriting."
+    }
+  ]
+}

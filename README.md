@@ -119,13 +119,15 @@ Measured on `14,983` Out-of-Time test transactions (`231` positives across Days 
 | LightGBM (Raw) | `0.9256` | `92.64%` | `97.40%` | `0.00976` / `0.01070` | `14.04%` / `77.19%` | `—` |
 | **Platt-Calibrated LightGBM + Anomaly Ensemble** | **`0.9439`** | **`93.07%`** | **`98.70%`** | **`0.00345` / `0.00214`** | **`47.37%` / `78.95%`** | **`0.801 ms`** |
 
-### 4.3 EUR-Lex Hybrid Regulatory RAG — 60-Case Golden Set (`make eval-rag`)
-| Retrieval Strategy | Recall@5 | MRR@10 | Article Citation Precision | Unanswerable Abstention Accuracy | Latency `p95` |
+### 4.3 EUR-Lex Hybrid Regulatory RAG — 60-Case Golden Set (`python -m triageledger.rag.cli`)
+Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention traps across `34` cross-referenced **EUR-Lex (`CC BY 4.0`)** provisions using `BAAI/bge-small-en-v1.5` (`fastembed` ONNX) and `Xenova/ms-marco-MiniLM-L-6-v2` (full JSON in [evals/results/rag_ablation.json](evals/results/rag_ablation.json)):
+
+| Retrieval Strategy | Recall@5 | MRR@10 | Top-2 Citation Precision | Unanswerable Abstention Accuracy | Latency `p95` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Lexical Only (`tsvector`) | `R_lex%` | `M_lex` | `C_lex%` | `A_lex%` | `P_lex ms` |
-| Dense Vector Only (`pgvector` HNSW) | `R_vec%` | `M_vec` | `C_vec%` | `A_vec%` | `P_vec ms` |
-| Hybrid RRF (`pgvector` + `tsvector`) | `R_hyb%` | `M_hyb` | `C_hyb%` | `A_hyb%` | `P_hyb ms` |
-| **Hybrid RRF + ONNX Cross-Encoder Rerank** | **`R_rerank%`** | **`M_rerank`** | **`C_rerank%`** | **`A_rerank%`** | **`P_rerank ms`** |
+| Lexical Only (`BM25`) | `97.78%` | `0.9667` | `61.11%` | `60.00%` | `41.93 ms` |
+| Dense Vector Only (`BAAI/bge-small-en-v1.5`) | `100.00%` | `0.9611` | `60.00%` | `40.00%` | `67.15 ms` |
+| Hybrid RRF (`Dense` + `Lexical`) | `100.00%` | `0.9741` | `63.33%` | `40.00%` | `66.88 ms` |
+| **Hybrid RRF + ONNX Cross-Encoder Rerank** | **`100.00%`** | **`0.9833`** | **`62.22%`** | **`100.00%`** | **`1675.41 ms`** |
 
 ### 4.4 Guardrailed Agent & Adversarial Security — 80-Case Suite (`make eval-agent`)
 | LLM Provider / Model | Tool Routing Accuracy (`n=30`) | Numeric Fidelity Pre -> Post Verifier (`n=15`) | Memo Prompt-Injection Block Rate (`n=20`) | Raw PII Leakage (`n=80`) | Median Latency |

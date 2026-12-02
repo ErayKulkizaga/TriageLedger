@@ -1,0 +1,50 @@
+{
+  "celex_id": "32015L2366",
+  "regulation_name": "PSD2 (Directive (EU) 2015/2366)",
+  "jurisdiction": "EU",
+  "license": "CC BY 4.0 (Commission Decision 2011/833/EU)",
+  "attribution": "© European Union, https://eur-lex.europa.eu, 1998-2026",
+  "source_url": "https://eur-lex.europa.eu/eli/dir/2015/2366/oj",
+  "articles": [
+    {
+      "article_ref": "Art-68",
+      "title": "Limits of Use and Blocking of Payment Instruments",
+      "body_text": "Article 68 permits a payment service provider to reserve the right to block a payment instrument or place a hold on objectively justified reasons relating to the security of the payment instrument, the suspicion of unauthorised or fraudulent use, or a significantly increased risk that the payer may be unable to fulfil liability to pay."
+    },
+    {
+      "article_ref": "Art-71",
+      "title": "Notification of Unauthorised Payment Transactions",
+      "body_text": "Article 71 entitles a payment service user to obtain rectification of an unauthorised or incorrectly executed payment transaction from the payment service provider only if the user notifies the provider without undue delay on becoming aware and no later than 13 months after the debit date."
+    },
+    {
+      "article_ref": "Art-73",
+      "title": "PSP Liability for Unauthorised Payment Transactions",
+      "body_text": "Article 73 requires the payer's payment service provider to refund the amount of an unauthorised payment transaction immediately, and in any event no later than by the end of the following business day after noting or being notified of the transaction, except where the provider has reasonable grounds for suspecting fraud and communicates those grounds in writing under Article 74."
+    },
+    {
+      "article_ref": "Art-74",
+      "title": "Payer Liability for Unauthorised Transactions",
+      "body_text": "Article 74 caps a payer's liability for losses relating to unauthorised payment transactions resulting from a lost, stolen, or misappropriated payment instrument at EUR 50, unless the payer acted fraudulently or failed with intent or gross negligence to fulfil security obligations. Where Strong Customer Authentication under Article 97 is not required, the payer bears no financial loss unless acting fraudulently."
+    },
+    {
+      "article_ref": "Art-95",
+      "title": "Management of Operational and Security Risks",
+      "body_text": "Article 95 obliges payment service providers to establish a framework with appropriate mitigation measures and control mechanisms to manage operational and security risks relating to payment services, including effective incident detection and annual assessment reports to competent authorities."
+    },
+    {
+      "article_ref": "Art-96",
+      "title": "Incident Reporting to Competent Authorities",
+      "body_text": "Article 96 requires payment service providers to notify the competent authority in their home Member State without undue delay in the case of a major operational or security incident, and to inform payment service users without undue delay if the incident affects their financial interests."
+    },
+    {
+      "article_ref": "Art-97",
+      "title": "Strong Customer Authentication (SCA)",
+      "body_text": "Article 97 requires payment service providers to apply Strong Customer Authentication where a payer accesses a payment account online, initiates an electronic payment transaction, or carries out any action through a remote channel which may imply a risk of payment fraud, subject to risk-based exemptions specified in the regulatory technical standards under Article 98."
+    },
+    {
+      "article_ref": "Art-98",
+      "title": "Regulatory Technical Standards on SCA and Transaction Risk Analysis (TRA)",
+      "body_text": "Article 98 mandates EBA regulatory technical standards defining Strong Customer Authentication exemptions based on the level of risk involved, the amount, the recurrence of the transaction, and Transaction Risk Analysis (TRA) real-time fraud monitoring thresholds allowing low-risk payments to skip SCA friction."
+    }
+  ]
+}

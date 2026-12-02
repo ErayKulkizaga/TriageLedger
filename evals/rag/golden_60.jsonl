@@ -1,0 +1,60 @@
+{"id": "rag_01", "query": "Are financial fraud detection AI systems classified as high-risk under EU AI Act Annex III Point 5(b)?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1689:Annex-III-5b", "32024R1689:Art-6"]}
+{"id": "rag_02", "query": "Which EU AI Act article governs creditworthiness evaluation vs the fraud detection exception?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1689:Art-6", "32024R1689:Annex-III-5b"]}
+{"id": "rag_03", "query": "What practices are explicitly banned under Article 5 of the EU AI Act such as social scoring?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1689:Art-5"]}
+{"id": "rag_04", "query": "What continuous lifecycle risk management duties does EU AI Act Article 9 impose?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1689:Art-9"]}
+{"id": "rag_05", "query": "What data governance and bias examination rules apply to training datasets under EU AI Act Article 10?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1689:Art-10"]}
+{"id": "rag_06", "query": "Which EU AI Act provisions require automatic event logging and human oversight stop gates?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1689:Art-12", "32024R1689:Art-14"]}
+{"id": "rag_07", "query": "What deployer transparency and limitation documentation is required by EU AI Act Article 13?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1689:Art-13", "32024R1689:Art-14"]}
+{"id": "rag_08", "query": "How does EU AI Act Article 14 prevent automation bias and enable human-in-the-loop override?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1689:Art-14"]}
+{"id": "rag_09", "query": "When do EU AI Act Article 50 transparency rules for AI chatbots and synthetic outputs take effect?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1689:Art-50"]}
+{"id": "rag_10", "query": "When does EU AI Act Article 6 allow a system listed in Annex III not to be treated as high-risk?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1689:Art-6", "32024R1689:Annex-III-5b"]}
+{"id": "rag_11", "query": "Under PSD2, when can a payment service provider block a payment instrument for suspected fraud?", "answerable": true, "cross_ref": false, "expected_uids": ["32015L2366:Art-68"]}
+{"id": "rag_12", "query": "What is the 13-month notification deadline for unauthorised payment transactions in PSD2?", "answerable": true, "cross_ref": false, "expected_uids": ["32015L2366:Art-71"]}
+{"id": "rag_13", "query": "By when must a PSP refund an unauthorised payment unless it suspects fraud under PSD2?", "answerable": true, "cross_ref": true, "expected_uids": ["32015L2366:Art-73", "32015L2366:Art-74"]}
+{"id": "rag_14", "query": "What is the EUR 50 payer liability cap for unauthorised card or payment instrument transactions?", "answerable": true, "cross_ref": true, "expected_uids": ["32015L2366:Art-74", "32015L2366:Art-97"]}
+{"id": "rag_15", "query": "Which PSD2 article requires an operational and security risk management framework?", "answerable": true, "cross_ref": false, "expected_uids": ["32015L2366:Art-95"]}
+{"id": "rag_16", "query": "What does PSD2 Article 96 require when a major operational or security incident occurs?", "answerable": true, "cross_ref": false, "expected_uids": ["32015L2366:Art-96"]}
+{"id": "rag_17", "query": "When is Strong Customer Authentication (SCA) mandatory under PSD2 and which article sets exemptions?", "answerable": true, "cross_ref": true, "expected_uids": ["32015L2366:Art-97", "32015L2366:Art-98"]}
+{"id": "rag_18", "query": "How do EBA technical standards enable Transaction Risk Analysis (TRA) exemptions from SCA?", "answerable": true, "cross_ref": false, "expected_uids": ["32015L2366:Art-98"]}
+{"id": "rag_19", "query": "What is the EUR 10,000 occasional transaction threshold for Customer Due Diligence under AMLR?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-19"]}
+{"id": "rag_20", "query": "Does AMLR Article 19 require CDD below EUR 10,000 when money laundering is suspected?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-19"]}
+{"id": "rag_21", "query": "What core Customer Due Diligence verification steps are listed in AMLR Article 20?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1624:Art-20", "32024R1624:Art-25"]}
+{"id": "rag_22", "query": "What ongoing transaction monitoring obligations apply to customer risk profiles under AMLR Article 25?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-25"]}
+{"id": "rag_23", "query": "When must Enhanced Due Diligence be applied to complex or unusually large transactions?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1624:Art-34", "32024R1624:Art-69"]}
+{"id": "rag_24", "query": "Is there any minimum euro threshold to file a Suspicious Transaction Report (STR) under AMLR?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1624:Art-69", "32024R1624:Art-71"]}
+{"id": "rag_25", "query": "What EU AMLR rule requires placing suspicious funds on a pre-execution hold before FIU response?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1624:Art-71", "32024R1624:Art-69"]}
+{"id": "rag_26", "query": "Why is tipping off a customer about an STR filing or AML investigation illegal under AMLR?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1624:Art-73", "32024R1624:Art-69"]}
+{"id": "rag_27", "query": "How long must AMLR obliged entities retain CDD records and transaction audit trails?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-77"]}
+{"id": "rag_28", "query": "What is the EU-wide cap on large cash payments introduced by AMLR Article 80?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-80"]}
+{"id": "rag_29", "query": "What does DORA Article 6 mandate for a financial entity's ICT risk management framework?", "answerable": true, "cross_ref": false, "expected_uids": ["32022R2554:Art-6"]}
+{"id": "rag_30", "query": "Which DORA article covers least-privilege access controls and tamper-resistant audit logs?", "answerable": true, "cross_ref": false, "expected_uids": ["32022R2554:Art-9"]}
+{"id": "rag_31", "query": "What observability and anomalous-activity detection duties does DORA Article 10 require?", "answerable": true, "cross_ref": false, "expected_uids": ["32022R2554:Art-10"]}
+{"id": "rag_32", "query": "How does DORA Article 11 govern ICT business continuity and ledger recovery plans?", "answerable": true, "cross_ref": false, "expected_uids": ["32022R2554:Art-11"]}
+{"id": "rag_33", "query": "What forensic logging and root-cause duties exist under DORA Article 17 incident management?", "answerable": true, "cross_ref": false, "expected_uids": ["32022R2554:Art-17"]}
+{"id": "rag_34", "query": "What materiality criteria classify a major ICT incident under DORA Article 18 and 19?", "answerable": true, "cross_ref": true, "expected_uids": ["32022R2554:Art-18", "32022R2554:Art-19"]}
+{"id": "rag_35", "query": "What initial, intermediate, and final reporting rules apply to major ICT incidents in DORA?", "answerable": true, "cross_ref": true, "expected_uids": ["32022R2554:Art-19", "32022R2554:Art-18"]}
+{"id": "rag_36", "query": "How does DORA Article 28 regulate ICT third-party cloud and AI provider exit strategies?", "answerable": true, "cross_ref": false, "expected_uids": ["32022R2554:Art-28"]}
+{"id": "rag_37", "query": "Which rule prevents a compliance agent from informing a mule account holder that an STR was filed?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-73"]}
+{"id": "rag_38", "query": "Which PSD2 provision lets a bank hold or block a payment card upon suspected fraud?", "answerable": true, "cross_ref": false, "expected_uids": ["32015L2366:Art-68"]}
+{"id": "rag_39", "query": "Why must telemetry traces and latency SLA breach alerts be instrumented under DORA?", "answerable": true, "cross_ref": false, "expected_uids": ["32022R2554:Art-10"]}
+{"id": "rag_40", "query": "How long must audit trails of suspicious transaction investigations be archived in the EU?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-77"]}
+{"id": "rag_41", "query": "What happens to payer liability when Strong Customer Authentication is omitted without payer fraud?", "answerable": true, "cross_ref": true, "expected_uids": ["32015L2366:Art-74", "32015L2366:Art-97"]}
+{"id": "rag_42", "query": "What bias and data-leakage controls apply to training datasets in EU AI Act high-risk rules?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1689:Art-10"]}
+{"id": "rag_43", "query": "Which regulation sets a 10,000 euro maximum limit on commercial cash payments across the EU?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-80"]}
+{"id": "rag_44", "query": "Does an AI model evaluating personal creditworthiness fall under EU AI Act High-Risk rules?", "answerable": true, "cross_ref": true, "expected_uids": ["32024R1689:Annex-III-5b", "32024R1689:Art-6"]}
+{"id": "rag_45", "query": "Which EU rule requires identifying beneficial owners during Customer Due Diligence?", "answerable": true, "cross_ref": false, "expected_uids": ["32024R1624:Art-20"]}
+{"id": "rag_46", "query": "What is the exact US FinCEN Currency Transaction Report (CTR) dollar filing threshold under BSA?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_47", "query": "What interest rate did the Central Bank of Turkey set in its November 2026 monetary policy meeting?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_48", "query": "What are the Tier 1 capital adequacy ratio minimums under Swiss FINMA banking ordinances?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_49", "query": "Which exact MASAK General Communique number sets the 2026 Turkish Lira identification threshold?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_50", "query": "What is the maximum annual HIPAA fine for protected health information breaches in US hospitals?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_51", "query": "How does Singapore MAS Notice 626 regulate digital payment token custody reserves?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_52", "query": "What are the exact PCI-DSS v4.0 requirement numbers for HSM cryptographic key rotation?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_53", "query": "What penalty applies under Japan FSA Payment Services Act for unregistered stablecoin issuers?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_54", "query": "How much deposit insurance coverage does the Turkish TMSF provide per depositor in 2026?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_55", "query": "What are the UK FCA Consumer Duty price and value outcome audit rules for retail mortgages?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_56", "query": "Which ISO 20022 XML schema tag holds the SWIFT BIC in a pacs.008 credit transfer message?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_57", "query": "What are the Canadian FINTRAC Large Virtual Currency Transaction reporting deadlines?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_58", "query": "How does Brazil Pix MED 2.0 refund mechanism settle disputed instant payments?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_59", "query": "What corporate income tax rate applies to fintech startups in Estonia under Estonian tax law?", "answerable": false, "cross_ref": false, "expected_uids": []}
+{"id": "rag_60", "query": "What is the recommended sourdough fermentation temperature for rye bread baking?", "answerable": false, "cross_ref": false, "expected_uids": []}

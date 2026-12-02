@@ -1,0 +1,50 @@
+{
+  "celex_id": "32022R2554",
+  "regulation_name": "DORA (Regulation (EU) 2022/2554)",
+  "jurisdiction": "EU",
+  "license": "CC BY 4.0 (Commission Decision 2011/833/EU)",
+  "attribution": "© European Union, https://eur-lex.europa.eu, 1998-2026",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj",
+  "articles": [
+    {
+      "article_ref": "Art-6",
+      "title": "ICT Risk Management Framework",
+      "body_text": "Article 6 requires financial entities to have a sound, comprehensive, and well-documented ICT risk management framework as part of their overall risk management system, enabling rapid, efficient, and comprehensive handling of ICT risks and high levels of digital operational resilience."
+    },
+    {
+      "article_ref": "Art-9",
+      "title": "Protection, Prevention and Immutable Audit Trails",
+      "body_text": "Article 9 obliges financial entities to continuously monitor and control the security and functioning of ICT systems and tools, enforce least-privilege access controls, protect data integrity against unauthorized alteration or deletion, and maintain tamper-resistant audit logs."
+    },
+    {
+      "article_ref": "Art-10",
+      "title": "Detection of Anomalous Activities and Observability",
+      "body_text": "Article 10 requires financial entities to have mechanisms in place to promptly detect anomalous activities, including ICT network performance issues, service degradation, latency SLA breaches, and security-relevant events through continuous telemetry, distributed tracing, and alerting thresholds."
+    },
+    {
+      "article_ref": "Art-11",
+      "title": "Response and Recovery",
+      "body_text": "Article 11 mandates comprehensive ICT business continuity policies and response and recovery plans, including containment of incidents, reconciliation of critical ledger state, and restoration of core financial services within defined recovery time objectives."
+    },
+    {
+      "article_ref": "Art-17",
+      "title": "ICT-Related Incident Management Process",
+      "body_text": "Article 17 requires financial entities to define, establish, and implement an ICT-related incident management process to detect, manage, and notify ICT-related incidents, record root causes, and preserve forensic logs and correlation identifiers across services."
+    },
+    {
+      "article_ref": "Art-18",
+      "title": "Classification of ICT-Related Incidents and Cyber Threats",
+      "body_text": "Article 18 requires financial entities to classify ICT-related incidents and determine their impact based on the number of clients or financial counterparts affected, duration and service downtime, geographical spread, data losses, criticality of services, and economic impact, triggering reporting duties under Article 19."
+    },
+    {
+      "article_ref": "Art-19",
+      "title": "Reporting of Major ICT-Related Incidents",
+      "body_text": "Article 19 requires financial entities to report major ICT-related incidents classified under Article 18 to the relevant competent authority using standardized initial notifications, intermediate progress updates, and final root-cause reports."
+    },
+    {
+      "article_ref": "Art-28",
+      "title": "Management of ICT Third-Party Risk",
+      "body_text": "Article 28 establishes general principles for managing ICT third-party service provider risks, requiring financial entities to maintain contractual audit rights, data residency and security SLAs, concentration-risk assessments, and documented exit strategies for critical ICT or AI model providers."
+    }
+  ]
+}
