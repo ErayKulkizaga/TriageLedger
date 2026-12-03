@@ -3,13 +3,18 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from triageledger import __version__
 from triageledger.config import Settings, get_settings
 from triageledger.db import check_db_readiness, create_ro_engine, create_rw_engine
 from triageledger.ledger.router import router as ledger_router
+from triageledger.observability import (
+    ObservabilityMiddleware,
+    configure_telemetry,
+    render_prometheus_metrics,
+)
 from triageledger.rag.router import router as rag_router
 from triageledger.risk.router import router as risk_router
 
@@ -38,6 +43,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ),
         lifespan=lifespan,
     )
+    configure_telemetry(
+        service_name=resolved_settings.otel_service_name,
+        otlp_endpoint=resolved_settings.otel_exporter_otlp_endpoint,
+    )
+    app.add_middleware(ObservabilityMiddleware)
 
     @app.get("/healthz", tags=["system"])
     async def healthz() -> dict[str, str]:
@@ -70,6 +80,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "pgvector": pgvector_enabled,
             },
         )
+
+    @app.get("/metrics", tags=["system"])
+    async def metrics() -> Response:
+        payload, content_type = render_prometheus_metrics()
+        return Response(content=payload, media_type=content_type)
 
     app.include_router(ledger_router)
     app.include_router(risk_router)

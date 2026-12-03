@@ -1,0 +1,24 @@
+{
+  "trace_id": "6669cd7e4d09381d9b894c00f77a8c17",
+  "trace_propagation_coverage": 1.0,
+  "same_trace_id_verified": true,
+  "span_count": 15,
+  "covered_stages": [
+    "triageledger.e2e_workbench",
+    "HTTP GET",
+    "pipeline.ledger_hold",
+    "pipeline.risk_scoring",
+    "pipeline.rag_retrieval",
+    "pipeline.langgraph_triage",
+    "pipeline.hitl_resolution"
+  ],
+  "hitl_final_action": "ESCALATE_SAR_AND_VOID",
+  "injection_flags": [
+    "instruction_override",
+    "system_delimiter_spoof"
+  ],
+  "prometheus_active_series": 44,
+  "cardinality_lint_passed": true,
+  "cardinality_violations": [],
+  "total_demo_latency_ms": 141.05
+}

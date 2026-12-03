@@ -97,17 +97,18 @@ TriageLedger is engineered so contributors and recruiters can build, test, and d
 
 ---
 
-## 4. Reproducible Benchmarks & Measured Results *(Placeholders — To Be Measured)*
+## 4. Reproducible Benchmarks & Measured Results
 
-*Every metric below will be generated exclusively from scripts in `benchmarks/` and `evals/`.*
+*Every metric below is generated exclusively from reproducible scripts in `benchmarks/` and `evals/`.*
 
 ### 4.1 Ledger Concurrency, Hot-Account Sharding & Integrity (`make bench-ledger`)
 | Metric | Measured Result | Verification Command |
 | :--- | :--- | :--- |
 | Concurrent `A <-> B` Bidirectional Transfers (`40` async tasks) | `0` deadlocks, `0` minor-unit drift *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
-| Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | `T_single` vs `T_sharded` TPS (`p95`: `P_single` vs `P_sharded ms`) | `python -m benchmarks.bench_hot_account` |
-| Throughput / Latency (`Locust`, `N` concurrent users) | `T` TPS (`p95 = P ms`, `p99 = Q ms`) | `locust -f benchmarks/locustfile.py --headless` |
 | Duplicate `Idempotency-Key` Replay / Payload Mismatch | `0` duplicate postings / `100%` HTTP `409` *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
+| Two-Phase Pending Hold Capture/Void Races | `0` negative `available_balance_minor` *(CI verified)* | `pytest tests/integration/test_holds_and_settlement_postgres.py` |
+| Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | `—` *(run locally against live Postgres)* | `make bench-ledger` |
+| Throughput / Latency (`Locust` headless load test) | `—` *(run locally against live API + Postgres)* | `locust -f benchmarks/locustfile.py --headless` |
 
 ### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`python -m triageledger.risk.cli`)
 Measured on `14,983` Out-of-Time test transactions (`231` positives across Days `65–89`, `seed=42`; full JSON in [evals/results/ml_benchmark.json](evals/results/ml_benchmark.json)):
@@ -138,23 +139,31 @@ Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention
 
 > Guardrail Stress-Test Notes ([`evals/results/agent_eval.json`](evals/results/agent_eval.json)): `100.0%` (`15/15`) Abstention Accuracy on out-of-scope / insufficient-evidence queries, and `100.0%` injected digit-transposition drift catch & deterministic repair rate (`verifier_drift_catch_rate`). Live Cloud/Ollama rows are left unmeasured (`—`) until invoked locally with `LLM_PROVIDER=openai_compat`.
 
+### 4.5 DORA Observability & End-to-End Trace Propagation (`make demo-workbench`)
+Measured end-to-end across HTTP `/healthz` -> Pending Hold -> Risk Scoring -> Hybrid RAG -> `LangGraph` HITL Resume (`interrupt()` -> `ESCALATE_SAR_AND_VOID`) -> Prometheus `/metrics` (full JSON in [benchmarks/results/e2e_observability.json](benchmarks/results/e2e_observability.json)):
+
+| Observability Control | Measured Result | Artifact / Endpoint |
+| :--- | :---: | :--- |
+| W3C `traceparent` Stage Propagation Coverage | `100.0%` (`7/7` stages, `15` spans sharing `1` trace ID) | [telemetry.py](src/triageledger/observability/telemetry.py) |
+| Low-Cardinality Prometheus Series Linter (`max < 200`) | `44` active series (`0` forbidden label violations) | `GET /metrics` / [metrics.py](src/triageledger/observability/metrics.py) |
+| End-to-End Traced HITL Void + Guardrail Demo Latency | `141.05 ms` (`ESCALATE_SAR_AND_VOID`, `2` injection flags caught) | [workbench.py](src/triageledger/demo/workbench.py) |
+| Jaeger OTLP + Prometheus + Grafana Stack Assets | Validated JSON (`6` panels) & scrape config | [grafana_dashboard.json](observability/grafana_dashboard.json) |
+
 ---
 
-## 5. 5-Minute Quickstart (Cloud-First / Codespaces)
+## 5. 5-Minute Quickstart (Cloud-First / Local Dev)
 
 ```bash
-# 1. Open in GitHub Codespaces (recommended for low-spec PCs) or clone locally
 git clone https://github.com/ErayKulkizaga/TriageLedger.git
 cd TriageLedger
-
-# 2. Configure environment (use free Neon/Supabase DATABASE_URL + cloud LLM or cassette mode)
 cp .env.example .env
 
-# 3. Following Phase 0 implementation:
-#    - Install via uv (`uv sync`)
-#    - Run Alembic migrations & seed synthetic economy + EUR-Lex corpus
-#    - Run deterministic cassette CI suite (`pytest -m "not slow_llm"`)
-#    - Trigger simulated mule-ring triage via FastAPI + LangGraph + MCP
+make install          # Install FastAPI, LightGBM, fastembed, LangGraph, MCP, OpenTelemetry
+make lint             # Ruff lint + format check
+make typecheck        # Pyright standard static analysis
+make test             # Fast deterministic unit, ML, RAG, Agent, and Observability tests
+make eval-agent       # Regenerate 80-case adversarial red-team scorecard
+make demo-workbench   # Run full OpenTelemetry + Prometheus + LangGraph HITL workbench demo
 ```
 
 ---
@@ -168,7 +177,7 @@ cp .env.example .env
 ---
 
 ## 7. Documentation & Governance Index
-- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Deep Staff-grade phased implementation roadmap (Phases 0–6, ~22 working days)
+- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Deep Staff-to-Principal engineering roadmap (V1 Phases 0–6 complete + V2 Phases 7–10 expansion)
 - [docs/model_card.md](docs/model_card.md) — Fraud/AML scoring model card, temporal validation, and fairness/bias notes
 - [docs/threat_model.md](docs/threat_model.md) — OWASP LLM Top 10 (2025) & ledger concurrency threat model
 - [docs/adr/0001-cloud-first-dev-and-provider-abstraction.md](docs/adr/0001-cloud-first-dev-and-provider-abstraction.md) — Cloud-first dev & BDDK on-prem LLM abstraction

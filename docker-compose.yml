@@ -32,6 +32,8 @@ services:
     profiles: ["observability"]
     ports:
       - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
   ollama:
     image: ollama/ollama:latest

@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test test-integration migrate run
+.PHONY: install lint format typecheck test test-integration migrate run eval-risk eval-rag eval-agent bench-ledger demo-workbench
 
 install:
 	python -m pip install --upgrade pip
@@ -26,3 +26,18 @@ migrate:
 
 run:
 	uvicorn triageledger.main:app --reload --host 0.0.0.0 --port 8000
+
+eval-risk:
+	python -m triageledger.risk.cli --output evals/results/ml_benchmark.json
+
+eval-rag:
+	python -m triageledger.rag.cli --output evals/results/rag_ablation.json
+
+eval-agent:
+	python -m triageledger.agent.cli --output evals/results/agent_eval.json
+
+bench-ledger:
+	python -m benchmarks.bench_hot_account --output benchmarks/results/hot_account.json
+
+demo-workbench:
+	python -m triageledger.demo.workbench --output benchmarks/results/e2e_observability.json

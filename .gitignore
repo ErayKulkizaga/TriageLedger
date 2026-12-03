@@ -50,7 +50,6 @@ coverage.xml
 *.joblib
 models/
 data/generated/
-benchmarks/results/
 
 # IDE & OS
 .vscode/

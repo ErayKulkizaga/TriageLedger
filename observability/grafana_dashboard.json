@@ -1,0 +1,82 @@
+{
+  "title": "TriageLedger DORA Compliance & Payment Observability",
+  "uid": "triageledger-dora-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["triageledger", "dora", "fraud", "aml", "langgraph"],
+  "timezone": "utc",
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP Throughput by Route & Status Class",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {
+          "expr": "sum by (route, status_class) (rate(triageledger_http_requests_total[5m]))",
+          "legendFormat": "{{route}} [{{status_class}}]"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP p95 Latency (seconds)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, route) (rate(triageledger_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{route}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Fraud/AML 3-Band Routing Decisions",
+      "type": "stat",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+      "targets": [
+        {
+          "expr": "sum by (decision_band) (triageledger_risk_decisions_total)",
+          "legendFormat": "{{decision_band}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pending Hold Lifecycle Transitions",
+      "type": "bargauge",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+      "targets": [
+        {
+          "expr": "sum by (action) (triageledger_hold_transitions_total)",
+          "legendFormat": "{{action}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "LangGraph Guardrail & Prompt-Injection Events",
+      "type": "bargauge",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
+      "targets": [
+        {
+          "expr": "sum by (event_type) (triageledger_agent_guardrail_events_total)",
+          "legendFormat": "{{event_type}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "EUR-Lex Hybrid RAG Abstention Rate",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
+      "targets": [
+        {
+          "expr": "sum by (mode, abstained) (rate(triageledger_rag_queries_total[5m]))",
+          "legendFormat": "{{mode}} abstained={{abstained}}"
+        }
+      ]
+    }
+  ]
+}
