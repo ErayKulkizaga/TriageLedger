@@ -1,0 +1,39 @@
+{
+  "dataset": "triageledger_55k_economy",
+  "total_transactions": 55000,
+  "oot_test_transactions": 14983,
+  "oot_test_positives": 231,
+  "feature_build_seconds": 9.153,
+  "graph_diagnostics": {
+    "cycle_closures_detected": 2093,
+    "max_scc_size_7d": 1241,
+    "snapshot_interval_hours": 6
+  },
+  "models": [
+    {
+      "variant": "V1 LightGBM (19 PIT Features)",
+      "feature_count": 19,
+      "pr_auc": 0.9262,
+      "recall_at_fpr_0_5pct": 0.9827,
+      "holdout_typology_recall_at_hold": 0.8246,
+      "holdout_typology_recall_at_fpr_0_5": 1.0,
+      "brier_score": 0.004212,
+      "ece": 0.00348
+    },
+    {
+      "variant": "V2 LightGBM + NetworkX Graph (23 Features)",
+      "feature_count": 23,
+      "pr_auc": 0.9221,
+      "recall_at_fpr_0_5pct": 0.9784,
+      "holdout_typology_recall_at_hold": 0.5965,
+      "holdout_typology_recall_at_fpr_0_5": 0.9474,
+      "brier_score": 0.004956,
+      "ece": 0.004539
+    }
+  ],
+  "deltas": {
+    "delta_pr_auc": -0.0041,
+    "delta_recall_at_fpr_0_5pct": -0.0043,
+    "delta_holdout_recall_at_fpr_0_5": -0.0526
+  }
+}

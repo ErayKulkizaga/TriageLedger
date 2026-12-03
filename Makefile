@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test test-integration migrate run eval-risk eval-rag eval-agent bench-ledger demo-workbench
+.PHONY: install lint format typecheck test test-integration migrate run eval-risk eval-graph eval-rag eval-agent bench-ledger demo-workbench
 
 install:
 	python -m pip install --upgrade pip
@@ -29,6 +29,9 @@ run:
 
 eval-risk:
 	python -m triageledger.risk.cli --output evals/results/ml_benchmark.json
+
+eval-graph:
+	python -m triageledger.data.public_aml --output evals/results/graph_ablation.json
 
 eval-rag:
 	python -m triageledger.rag.cli --output evals/results/rag_ablation.json

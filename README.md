@@ -120,6 +120,16 @@ Measured on `14,983` Out-of-Time test transactions (`231` positives across Days 
 | LightGBM (Raw) | `0.9256` | `92.64%` | `97.40%` | `0.00976` / `0.01070` | `14.04%` / `77.19%` | `—` |
 | **Platt-Calibrated LightGBM + Anomaly Ensemble** | **`0.9439`** | **`93.07%`** | **`98.70%`** | **`0.00345` / `0.00214`** | **`47.37%` / `78.95%`** | **`0.801 ms`** |
 
+**V2 Graph Cycle & Temporal PageRank Ablation (`make eval-graph`, [evals/results/graph_ablation.json](evals/results/graph_ablation.json)):**
+Evaluates zero-leakage `NetworkX` Tarjan SCC size, directed 2-to-5-hop cycle closures (`2,093` detected), Temporal PageRank, and 2-hop 24h fan-out (`9.153s` feature build over `55,000` tx; external IBM AML CSV supported via `python -m triageledger.data.public_aml --ibm-csv HI-Small_Trans.csv`):
+
+| Feature Set (Platt-Calibrated LightGBM) | Features | PR-AUC | Recall @ FPR <= 0.5% | Brier / ECE | Holdout Unseen Recall (`@0.5% FPR`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| V1 Point-in-Time Features | `19` | `0.9262` | `98.27%` | `0.004212` / `0.003480` | `100.00%` |
+| V2 PIT + NetworkX Tarjan SCC / PageRank | `23` | `0.9221` | `97.84%` | `0.004956` / `0.004539` | `94.74%` |
+
+> *Honest Ablation Finding:* Because peer-to-peer retail commerce across `1,500` accounts forms a dense giant SCC (`max_scc_size_7d = 1,241`), global 7-day SCC membership slightly dilutes calibrated precision vs crisp 1h pass-through PIT signals on the internal generator (`-0.0041` PR-AUC); `public_aml.py` ships adapters for sparser multi-bank datasets (`IBM AML HI-Small`, `Elliptic`) where isolated laundering cycles do not saturate.
+
 ### 4.3 EUR-Lex Hybrid Regulatory RAG — 60-Case Golden Set (`python -m triageledger.rag.cli`)
 Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention traps across `34` cross-referenced **EUR-Lex (`CC BY 4.0`)** provisions using `BAAI/bge-small-en-v1.5` (`fastembed` ONNX) and `Xenova/ms-marco-MiniLM-L-6-v2` (full JSON in [evals/results/rag_ablation.json](evals/results/rag_ablation.json)):
 

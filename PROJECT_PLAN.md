@@ -48,12 +48,9 @@
 
 > V1 already covers an end-to-end backend/ML/RAG/Agent/Observability core, which makes it strong—yet to separate TriageLedger decisively from AI-generated portfolio projects and command **Senior/Staff-level CV impact**, V2 targets **external real-benchmark proof, crash-resilient distributed state, cryptographic tamper-evidence, live LLM adversarial benchmarking, and an interactive analyst UI**.
 
-### Phase 7: External Public AML Benchmark Validation & Graph Cycle Analytics (~4 days)
-- **Why it elevates the CV:** Evaluates the fraud/AML stack not just on an internal generator, but against established open AML benchmarks + true multi-hop graph algorithms.
-- **Scope:**
-  1. **Public Dataset Adapter (`IBM Transactions for Anti Money Laundering` HI-Small / `Elliptic` schema mapper):** Download/ingest script (strictly opt-in CLI, never committed raw PII/bulk CSV to Git) mapping external transaction graphs into the exact 19+ point-in-time feature schema and saving side-by-side OOT metrics in `evals/results/public_aml_benchmark.json`.
-  2. **True Graph Cycle & Temporal Centrality (`networkx` Apache/BSD-3):** Implement bounded-window **Tarjan Strongly Connected Components (SCC)** circular money-laundering loop detection (`scc_size`, `cycle_3_to_5_hops`), **Temporal PageRank** flow concentration, and smurfing fan-in/fan-out burst ratios—with strict zero-future-leakage mutation tests.
-- **CV Proof Point:** *"Validated calibrated LightGBM + Temporal Graph SCC features across both a 55k synthetic banking ledger (`0.944 PR-AUC`) and the public IBM AML benchmark under strict out-of-time chronological splits."*
+### Phase 7: External Public AML Benchmark Validation & Graph Cycle Analytics — **DONE**
+- **Delivered:** Strictly backward-looking `NetworkX` temporal graph engine (`src/triageledger/data/graph_features.py`: bounded BFS 2-to-5-hop cycle closure, Tarjan SCC size, weighted Temporal PageRank, 2-hop 24h fan-out) + external schema adapters for **IBM AML (`HI-Small_Trans.csv` / `LI-Small`)** and **Elliptic** (`src/triageledger/data/public_aml.py`) + zero-future-leakage and cycle-detection tests (`tests/data/test_graph_features_and_public_aml.py`).
+- **Measured (`evals/results/graph_ablation.json`):** `9.153s` full 55k 23-feature build, `2,093` cycle closures detected, honest OOT ablation showing dense retail giant-component saturation (`max_scc_size_7d=1,241`, V1 `0.9262` vs V2 `0.9221` PR-AUC) alongside ready-to-run `--ibm-csv` multi-bank benchmark CLI.
 
 ### Phase 8: Crash-Resilient `AsyncPostgresSaver` & Live Multi-LLM Red-Team Arena (~4.5 days)
 - **Why it elevates the CV:** Moves LangGraph beyond `cassette` + `MemorySaver` into real durable Postgres state recovery and head-to-head real LLM adversarial benchmarking.
