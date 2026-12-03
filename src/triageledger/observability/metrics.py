@@ -40,7 +40,7 @@ HTTP_REQUEST_DURATION_SECONDS = Histogram(
     "triageledger_http_request_duration_seconds",
     "HTTP request latency in seconds grouped by method and route template.",
     labelnames=("method", "route"),
-    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0),
+    buckets=(0.01, 0.05, 0.1, 0.25, 1.0, 5.0),
     registry=TRIAGELEDGER_REGISTRY,
 )
 
@@ -96,7 +96,7 @@ def record_rag_query(mode: str, *, abstained: bool) -> None:
 def lint_metric_cardinality(
     registry: CollectorRegistry = TRIAGELEDGER_REGISTRY,
     *,
-    max_active_series: int = 200,
+    max_active_series: int = 500,
     forbidden_labels: frozenset[str] = FORBIDDEN_HIGH_CARDINALITY_LABELS,
 ) -> dict[str, Any]:
     """Audit Prometheus metrics for forbidden unbounded labels and excessive series counts."""

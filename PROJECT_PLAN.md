@@ -40,7 +40,7 @@
 - **Measured (`evals/results/agent_eval.json`):** `5`-tool read-only `MCPServer` over `agent_ro`, `LangGraph` `StateGraph` + `interrupt()` HITL hold capture/void lifecycle, pre-LLM `PIIVault`, `transaction.memo` indirect prompt-injection sanitizer, deterministic numeric/CELEX verifier (`100.0%` routing, `100.0%` post-verifier numeric fidelity & drift catch, `100.0%` memo injection block rate, `0.0%` raw PII leakage across `80` cases, `9.24 ms` median latency).
 
 ### Phase 6: DORA Observability & End-to-End Traced Triage Workbench — **DONE**
-- **Delivered:** OpenTelemetry W3C `traceparent` HTTP middleware + pipeline stage spans (`ObservabilityMiddleware`, `start_stage_span`), dedicated low-cardinality `Prometheus` metrics + `/metrics` endpoint + automated `lint_metric_cardinality()` guardrail (`44` active series, `0` forbidden label violations), `observability/prometheus.yml`, `observability/grafana_dashboard.json`, and traced end-to-end workbench (`make demo-workbench`, `benchmarks/results/e2e_observability.json`).
+- **Delivered:** OpenTelemetry W3C `traceparent` HTTP middleware + pipeline stage spans (`ObservabilityMiddleware`, `start_stage_span`), dedicated low-cardinality `Prometheus` metrics + `/metrics` endpoint + automated `lint_metric_cardinality()` guardrail (`36` active series on workbench / `< 500` full-suite cap, `0` forbidden label violations), `observability/prometheus.yml`, `observability/grafana_dashboard.json`, and traced end-to-end workbench (`make demo-workbench`, `benchmarks/results/e2e_observability.json`).
 
 ---
 

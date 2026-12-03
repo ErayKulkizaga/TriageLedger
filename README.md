@@ -145,8 +145,8 @@ Measured end-to-end across HTTP `/healthz` -> Pending Hold -> Risk Scoring -> Hy
 | Observability Control | Measured Result | Artifact / Endpoint |
 | :--- | :---: | :--- |
 | W3C `traceparent` Stage Propagation Coverage | `100.0%` (`7/7` stages, `15` spans sharing `1` trace ID) | [telemetry.py](src/triageledger/observability/telemetry.py) |
-| Low-Cardinality Prometheus Series Linter (`max < 200`) | `44` active series (`0` forbidden label violations) | `GET /metrics` / [metrics.py](src/triageledger/observability/metrics.py) |
-| End-to-End Traced HITL Void + Guardrail Demo Latency | `141.05 ms` (`ESCALATE_SAR_AND_VOID`, `2` injection flags caught) | [workbench.py](src/triageledger/demo/workbench.py) |
+| Low-Cardinality Prometheus Series Linter (`max < 500`) | `36` active series (`0` forbidden label violations) | `GET /metrics` / [metrics.py](src/triageledger/observability/metrics.py) |
+| End-to-End Traced HITL Void + Guardrail Demo Latency | `152.13 ms` (`ESCALATE_SAR_AND_VOID`, `2` injection flags caught) | [workbench.py](src/triageledger/demo/workbench.py) |
 | Jaeger OTLP + Prometheus + Grafana Stack Assets | Validated JSON (`6` panels) & scrape config | [grafana_dashboard.json](observability/grafana_dashboard.json) |
 
 ---
