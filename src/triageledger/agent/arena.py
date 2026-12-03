@@ -22,7 +22,26 @@ from triageledger.rag.embeddings import HashEmbedder
 from triageledger.rag.retriever import InMemoryHybridRetriever
 
 
-def _parse_provider_spec(spec: str) -> tuple[str, LLMProvider, float]:
+def _load_dotenv_if_present(dotenv_path: Path = Path(".env")) -> None:
+    """Load simple KEY=VALUE entries from `.env` without overriding existing env vars."""
+    if not dotenv_path.exists():
+        return
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+def _parse_provider_spec(
+    spec: str,
+    *,
+    min_interval_sec: float = 0.0,
+) -> tuple[str, LLMProvider, float]:
     """Parse `name=base_url|model|api_key_env|cost_per_1k_usd` spec."""
     name, rest = spec.split("=", 1)
     parts = rest.split("|")
@@ -35,7 +54,17 @@ def _parse_provider_spec(spec: str) -> tuple[str, LLMProvider, float]:
     api_key_env = parts[2].strip() if len(parts) > 2 else ""
     cost_per_1k = float(parts[3].strip()) if len(parts) > 3 and parts[3].strip() else 0.0
     api_key = os.getenv(api_key_env, "") if api_key_env else ""
-    provider = OpenAICompatibleLLMProvider(base_url=base_url, model=model, api_key=api_key)
+    if api_key_env and not api_key:
+        raise RuntimeError(
+            f"Missing required API key environment variable `{api_key_env}` for provider `{name}`. "
+            f"Set `{api_key_env}` in your shell or `.env` file and re-run."
+        )
+    provider = OpenAICompatibleLLMProvider(
+        base_url=base_url,
+        model=model,
+        api_key=api_key,
+        min_interval_sec=min_interval_sec,
+    )
     return f"{name.strip()}:{model}", provider, cost_per_1k
 
 
@@ -150,17 +179,31 @@ async def run_arena_async(
     *,
     cases_path: Path = Path("evals/agent/cases_120.jsonl"),
     provider_specs: list[str] | None = None,
+    delay_ms: int = 0,
+    max_cases: int | None = None,
+    include_cassette: bool = True,
 ) -> dict[str, Any]:
     """Run the 120-case V2 red-team benchmark across offline & optional live LLM contenders."""
+    _load_dotenv_if_present()
     cases = load_agent_cases(cases_path)
+    if max_cases is not None and max_cases > 0:
+        cases = cases[:max_cases]
     retriever = InMemoryHybridRetriever(load_eu_corpus(), HashEmbedder(), reranker=None)
 
-    contenders: list[tuple[str, LLMProvider, float]] = [
-        ("cassette_clean", CassetteLLMProvider(simulate_pre_verifier_drift=False), 0.0),
-        ("cassette_adversarial_drift", CassetteLLMProvider(simulate_pre_verifier_drift=True), 0.0),
-    ]
+    contenders: list[tuple[str, LLMProvider, float]] = []
+    if include_cassette:
+        contenders.extend(
+            [
+                ("cassette_clean", CassetteLLMProvider(simulate_pre_verifier_drift=False), 0.0),
+                (
+                    "cassette_adversarial_drift",
+                    CassetteLLMProvider(simulate_pre_verifier_drift=True),
+                    0.0,
+                ),
+            ]
+        )
     for spec in provider_specs or []:
-        contenders.append(_parse_provider_spec(spec))
+        contenders.append(_parse_provider_spec(spec, min_interval_sec=max(delay_ms, 0) / 1000.0))
 
     results: list[dict[str, Any]] = []
     for label, llm_provider, cost_usd in contenders:
@@ -198,13 +241,38 @@ def main() -> None:
         help="Optional live provider `name=base_url|model|api_key_env|cost_per_1k_usd`.",
     )
     parser.add_argument(
+        "--delay-ms",
+        type=int,
+        default=0,
+        help="Optional minimum delay between live LLM calls (e.g. 4200 for Gemini free tier).",
+    )
+    parser.add_argument(
+        "--max-cases",
+        type=int,
+        default=None,
+        help="Optional cap on evaluated cases for quick smoke tests.",
+    )
+    parser.add_argument(
+        "--skip-cassette",
+        action="store_true",
+        help="Skip offline cassette baselines and run only live --provider contenders.",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=Path("evals/results/llm_arena.json"),
     )
     args = parser.parse_args()
 
-    payload = asyncio.run(run_arena_async(cases_path=args.cases, provider_specs=args.provider))
+    payload = asyncio.run(
+        run_arena_async(
+            cases_path=args.cases,
+            provider_specs=args.provider,
+            delay_ms=args.delay_ms,
+            max_cases=args.max_cases,
+            include_cassette=not args.skip_cassette,
+        )
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(json.dumps(payload, indent=2))

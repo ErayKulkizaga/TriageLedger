@@ -10,6 +10,7 @@ from starlette.types import ASGIApp
 
 _STRICT_WORKBENCH_CSP = (
     "default-src 'none'; "
+    "font-src 'self'; "
     "style-src 'unsafe-inline'; "
     "script-src 'unsafe-inline'; "
     "connect-src 'self'; "

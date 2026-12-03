@@ -26,6 +26,14 @@ def test_workbench_html_renders_queue_security_diff_and_citations() -> None:
         assert "32015L2366" in body
         assert "Live Guardrail" in body
         assert "Reset Sandbox Demo" in body
+        assert 'data-lang="en"' in body
+        assert 'data-lang="tr"' in body
+        assert "İnceleme Kuyruğu" in body
+
+        font_ok = client.get("/workbench/assets/inter-latin.woff2")
+        assert font_ok.status_code == 200
+        assert font_ok.headers.get("content-type") == "font/woff2"
+        assert client.get("/workbench/assets/unknown.woff2").status_code == 404
 
         # Zero raw customer PII or IBAN strings may leak into rendered case views
         for raw_pii in ("Kerem Tas", "Jonas Graf", "Elena Weber"):

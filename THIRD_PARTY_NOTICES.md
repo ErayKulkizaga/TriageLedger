@@ -14,6 +14,8 @@
 | `fastembed` (`onnxruntime`) | Apache-2.0 (`MIT` for onnxruntime) | Lightweight CPU-friendly embeddings & reranking without PyTorch bloat |
 | `LangGraph` / `mcp` Python SDK | MIT / MIT | Stateful agent workflow and stateless `MCPServer` protocol |
 | `OpenTelemetry` Python SDK / `Prometheus` / `Jaeger` | Apache-2.0 / Apache-2.0 / Apache-2.0 | Distributed tracing and low-cardinality metrics |
+| `aiokafka` / `Apache Kafka 3.9 (KRaft)` | Apache-2.0 / Apache-2.0 | Partition-keyed transactional outbox event relay (Redpanda excluded due to BSL-1.1) |
+| `Inter` & `IBM Plex Mono` (self-hosted WOFF2) | SIL OFL 1.1 | Institutional workbench typography bundled locally (`font-src 'self'`, zero external CDN) |
 | `Locust` | MIT | Python concurrency and load testing |
 
 ### Optional Monitoring Sidecar Boundary (`Grafana OSS`)

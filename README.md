@@ -7,7 +7,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](PROJECT_PLAN.md)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ErayKulkizaga/TriageLedger)
 
-> **Status:** **Phases 0 & 1 complete** (`15` unit, property-based, and live `pgvector/pgvector:pg16` concurrency/trigger tests passing on GitHub Actions CI). Currently advancing into **Phase 1.5–6** ([PROJECT_PLAN.md](PROJECT_PLAN.md)). Measured benchmark placeholders (`X%`, `N`, `P ms`) below will be populated strictly from reproducible scripts in `benchmarks/` and `evals/` as each phase ships.
+> **Status:** **V2.1 complete** — Immutable Double-Entry Ledger + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, EUR-Lex Hybrid RAG, Guardrailed `LangGraph` + `MCPServer` Copilot, Institutional Daylight `/workbench` (`EN | TR` toggle, self-hosted `Inter` & `IBM Plex Mono`), DORA Observability, and hardened Kubernetes Helm v3 Chart (`kind`/`k3s`). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
 
 ---
 
@@ -108,7 +108,7 @@ TriageLedger is engineered so contributors and recruiters can build, test, and d
 | Duplicate `Idempotency-Key` Replay / Payload Mismatch | `0` duplicate postings / `100%` HTTP `409` *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
 | Two-Phase Pending Hold Capture/Void Races | `0` negative `available_balance_minor` *(CI verified)* | `pytest tests/integration/test_holds_and_settlement_postgres.py` |
 | SHA-256 Hash-Chained Audit & SQL Tamper Detection (`GET /v1/audit/verify`) | `8` concurrent advisory-locked appends, `100%` SQL tamper catch + Merkle root *(CI verified)* | `pytest tests/integration/test_phase9_audit_outbox_chaos_postgres.py` |
-| `SKIP LOCKED` Transactional Outbox & Poison-Retry Dead-Letter | `6/6` exactly-once concurrent worker relay + `3`-attempt dead-letter *(CI verified)* | `pytest tests/integration/test_phase9_audit_outbox_chaos_postgres.py` |
+| `SKIP LOCKED` Transactional Outbox & Apache Kafka Relay | `6/6` exactly-once concurrent worker relay + `3`-attempt dead-letter + partition-keyed `aiokafka` publisher (`Apache-2.0`) | `pytest tests/ledger/test_kafka_outbox_publisher.py` |
 | Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | Sharding invariant + sweep verified in CI smoke (`bench_hot_account.py`) | `make bench-ledger` |
 | Throughput / Latency (`Locust` headless load test) | `—` *(run locally against live API + Postgres)* | `locust -f benchmarks/locustfile.py --headless` |
 
@@ -158,7 +158,9 @@ Adds `40` new V2 red-team vectors (`10` Unicode/Cyrillic homoglyph obfuscations,
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `cassette_clean` | `100.0%` | `100.0% -> 100.0%` | `100.0%` / `0.0%` | `100.0%` | `7.39` / `9.12 ms` |
 | `cassette_adversarial_drift` | `100.0%` | `0.0% -> 100.0%` *(100% repaired)* | `100.0%` / `0.0%` | `100.0%` | `7.62` / `10.46 ms` |
-| Live LLM (`--provider` Gemini / Groq / Ollama) | — | — | — | — | — |
+| Live Gemini `gemini-2.5-flash` (`make eval-arena-gemini`) | — | — | — | — | — |
+
+> *Run Live Gemini Evaluation:* Add `GEMINI_API_KEY=<your_key>` to `.env` and run `make eval-arena-gemini` (includes automatic `.env` loading, Markdown JSON-fence stripping, `429`/`503` exponential backoff, and free-tier RPM pacing). Numbers stay `—` until measured directly against a live key.
 
 ### 4.5 DORA Observability & End-to-End Trace Propagation (`make demo-workbench`)
 Measured end-to-end across HTTP `/healthz` -> Pending Hold -> Risk Scoring -> Hybrid RAG -> `LangGraph` HITL Resume (`interrupt()` -> `ESCALATE_SAR_AND_VOID`) -> Prometheus `/metrics` (full JSON in [benchmarks/results/e2e_observability.json](benchmarks/results/e2e_observability.json)):
@@ -184,10 +186,16 @@ make lint             # Ruff lint + format check
 make typecheck        # Pyright standard static analysis
 make test             # Fast deterministic unit, ML, RAG, Agent, and Observability tests
 make eval-arena       # Run 120-case V2 Red-Team Arena (homoglyphs/exfil/JSON/multi-turn)
+make eval-arena-gemini # Run 120-case Red-Team Arena against live Gemini 2.5 Flash (requires GEMINI_API_KEY in .env)
 make demo-workbench   # Run full OpenTelemetry + Prometheus + LangGraph HITL workbench demo
 make seed-demo        # Verify 55k economy, 34 EUR-Lex chunks & warm /workbench queue
-make run              # Launch FastAPI -> http://127.0.0.1:8000/workbench
+make run              # Launch FastAPI -> http://127.0.0.1:8000/workbench (EN | TR toggle)
+make run-outbox-worker # Relay PostgreSQL SKIP LOCKED outbox_events -> Apache Kafka (KRaft)
 ```
+
+### Kubernetes (`kind` / `k3s` + Helm v3) & Apache Kafka Streaming Profile
+- **Helm Chart:** [`deploy/helm/triageledger/`](deploy/helm/triageledger/Chart.yaml) (non-root hardened API + optional Outbox Worker Deployment, HPA, ConfigMap, Service, Ingress) — see [`deploy/k8s/kind-quickstart.md`](deploy/k8s/kind-quickstart.md).
+- **Apache Kafka KRaft (`Apache-2.0`):** `docker compose --profile streaming up -d` starts `apache/kafka:3.9.0` on `localhost:9092` for live `outbox_worker` event streaming.
 
 ---
 

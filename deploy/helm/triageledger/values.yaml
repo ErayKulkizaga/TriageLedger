@@ -1,0 +1,81 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/eraykulkizaga/triageledger
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 8000
+
+env:
+  APP_ENV: production
+  LOG_LEVEL: INFO
+  PUBLIC_DEMO_MODE: "false"
+  LLM_PROVIDER: cassette
+  RATE_LIMIT_READ_PER_MIN: "120"
+  RATE_LIMIT_WRITE_PER_MIN: "30"
+  MAX_REQUEST_BODY_BYTES: "65536"
+  KAFKA_BOOTSTRAP_SERVERS: ""
+  KAFKA_TOPIC_PREFIX: "triageledger.events"
+  OTEL_SERVICE_NAME: "triageledger-api"
+  OTEL_EXPORTER_OTLP_ENDPOINT: ""
+
+# Reference an existing Kubernetes Secret containing DATABASE_URL,
+# AGENT_RO_DATABASE_URL, and optional GEMINI_API_KEY / LLM_API_KEY.
+existingSecret: ""
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 384Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: triageledger.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+outboxWorker:
+  enabled: false
+  replicaCount: 1
+  pollIntervalMs: 500
+  batchSize: 50
+  maxAttempts: 5
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

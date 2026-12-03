@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     otel_service_name: str = "triageledger-api"
     otel_exporter_otlp_endpoint: str = ""
 
+    kafka_bootstrap_servers: str = ""
+    kafka_topic_prefix: str = "triageledger.events"
+    kafka_client_id: str = "triageledger-outbox-relay"
+
     public_demo_mode: bool = False
     rate_limit_read_per_min: int = 120
     rate_limit_write_per_min: int = 30

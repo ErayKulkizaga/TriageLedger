@@ -1,0 +1,54 @@
+{{- if .Values.outboxWorker.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "triageledger.fullname" . }}-outbox-worker
+  labels:
+    {{- include "triageledger.labels" . | nindent 4 }}
+    app.kubernetes.io/component: outbox-worker
+spec:
+  replicas: {{ .Values.outboxWorker.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "triageledger.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: outbox-worker
+  template:
+    metadata:
+      labels:
+        {{- include "triageledger.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: outbox-worker
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: outbox-worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          command:
+            - python
+            - -m
+            - triageledger.ledger.outbox_worker
+            - --batch-size
+            - {{ .Values.outboxWorker.batchSize | quote }}
+            - --poll-interval-ms
+            - {{ .Values.outboxWorker.pollIntervalMs | quote }}
+            - --max-attempts
+            - {{ .Values.outboxWorker.maxAttempts | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "triageledger.fullname" . }}-config
+            {{- if .Values.existingSecret }}
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.outboxWorker.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}

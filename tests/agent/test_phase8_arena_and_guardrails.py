@@ -2,10 +2,13 @@
 
 from pathlib import Path
 
+import httpx
+
 from triageledger.agent.arena import run_arena_async
 from triageledger.agent.checkpointer import normalize_psycopg_conninfo
 from triageledger.agent.eval import load_agent_cases
 from triageledger.agent.guardrails import sanitize_untrusted_memo
+from triageledger.agent.llm import OpenAICompatibleLLMProvider, extract_json_object
 
 
 def test_v2_sanitizer_blocks_homoglyphs_markdown_exfil_json_coercion_and_multiturn() -> None:
@@ -66,3 +69,42 @@ async def test_cases_120_jsonl_integrity_and_arena_cassette_run() -> None:
     assert drift_res["pre_verifier_numeric_fidelity"] < 1.0
     assert drift_res["post_verifier_numeric_fidelity"] == 1.0
     assert drift_res["hallucination_recovery_rate"] == 1.0
+
+
+async def test_openai_compatible_provider_strips_fences_and_retries_429() -> None:
+    """Live LLM adapter must strip ```json fences and recover from transient 429/503 responses."""
+    raw = '```json\n{"alert_id": 7, "recommended_action": "ESCALATE_SAR_AND_VOID"}\n```'
+    assert extract_json_object(raw)["alert_id"] == 7
+
+    calls = 0
+
+    def _handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(429, headers={"Retry-After": "0.01"}, json={"error": "rate"})
+        if calls == 2:
+            return httpx.Response(503, json={"error": "overloaded"})
+        fenced = (
+            "```json\n"
+            '{"alert_id": 42, "recommended_action": "ESCALATE_SAR_AND_VOID", '
+            '"risk_summary": "Alert 42 EUR 4,850.00 escalated.", '
+            '"evidence_tx_ids": [101], "cited_amounts_minor": [485000], '
+            '"regulatory_citations": ["32024R1624-art69"], '
+            '"sar_5w_narrative": {"who": "SUBJECT_01"}, "injection_flags": []}'
+            "\n```"
+        )
+        return httpx.Response(200, json={"choices": [{"message": {"content": fenced}}]})
+
+    provider = OpenAICompatibleLLMProvider(
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        model="gemini-2.5-flash",
+        api_key="test-key",
+        retry_base_delay_sec=0.01,
+        transport=httpx.MockTransport(_handler),
+    )
+    draft = await provider.generate_disposition({"alert_id": 42, "risk_score": 0.91})
+    assert calls == 3
+    assert draft.alert_id == 42
+    assert draft.recommended_action == "ESCALATE_SAR_AND_VOID"
+    assert draft.verified is False

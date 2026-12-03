@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test test-integration migrate run seed-demo eval-risk eval-graph eval-rag eval-agent eval-arena bench-ledger demo-workbench
+.PHONY: install lint format typecheck test test-integration migrate run run-outbox-worker seed-demo eval-risk eval-graph eval-rag eval-agent eval-arena eval-arena-gemini bench-ledger demo-workbench
 
 install:
 	python -m pip install --upgrade pip
@@ -41,6 +41,12 @@ eval-agent:
 
 eval-arena:
 	python -m triageledger.agent.arena --output evals/results/llm_arena.json
+
+eval-arena-gemini:
+	python -m triageledger.agent.arena --delay-ms 4200 --provider "gemini=https://generativelanguage.googleapis.com/v1beta/openai|gemini-2.5-flash|GEMINI_API_KEY|0.0" --output evals/results/llm_arena_gemini.json
+
+run-outbox-worker:
+	python -m triageledger.ledger.outbox_worker --poll-interval-ms 500 --batch-size 50
 
 bench-ledger:
 	python -m benchmarks.bench_hot_account --output benchmarks/results/hot_account.json
