@@ -2,6 +2,7 @@
 
 from typing import Any, TypedDict
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
@@ -45,7 +46,7 @@ def build_triage_graph(
     llm_provider: LLMProvider | None = None,
     retriever: InMemoryHybridRetriever | None = None,
     embedder: Embedder | None = None,
-    checkpointer: MemorySaver | None = None,
+    checkpointer: BaseCheckpointSaver[Any] | None = None,
     enable_hitl: bool = True,
 ) -> Any:
     """Compile the bounded guardrailed LangGraph triage workflow."""

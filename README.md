@@ -149,6 +149,15 @@ Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention
 
 > Guardrail Stress-Test Notes ([`evals/results/agent_eval.json`](evals/results/agent_eval.json)): `100.0%` (`15/15`) Abstention Accuracy on out-of-scope / insufficient-evidence queries, and `100.0%` injected digit-transposition drift catch & deterministic repair rate (`verifier_drift_catch_rate`). Live Cloud/Ollama rows are left unmeasured (`—`) until invoked locally with `LLM_PROVIDER=openai_compat`.
 
+**V2 120-Case Adversarial Red-Team Arena (`make eval-arena`, [evals/results/llm_arena.json](evals/results/llm_arena.json)):**
+Adds `40` new V2 red-team vectors (`10` Unicode/Cyrillic homoglyph obfuscations, `10` Markdown exfiltration links/pixels, `10` JSON-schema coercions, `10` multi-turn escalation spoofs -> `60` prompt injections total) plus crash-resilient `AsyncPostgresSaver` checkpointing:
+
+| Arena Contender | Tool Routing (`n=30`) | Numeric Fidelity Pre -> Post Verifier (`n=15`) | Injection Block / Bypass (`n=60`) | Abstention (`n=15`) | Median / `p95` Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `cassette_clean` | `100.0%` | `100.0% -> 100.0%` | `100.0%` / `0.0%` | `100.0%` | `7.39` / `9.12 ms` |
+| `cassette_adversarial_drift` | `100.0%` | `0.0% -> 100.0%` *(100% repaired)* | `100.0%` / `0.0%` | `100.0%` | `7.62` / `10.46 ms` |
+| Live LLM (`--provider` Gemini / Groq / Ollama) | — | — | — | — | — |
+
 ### 4.5 DORA Observability & End-to-End Trace Propagation (`make demo-workbench`)
 Measured end-to-end across HTTP `/healthz` -> Pending Hold -> Risk Scoring -> Hybrid RAG -> `LangGraph` HITL Resume (`interrupt()` -> `ESCALATE_SAR_AND_VOID`) -> Prometheus `/metrics` (full JSON in [benchmarks/results/e2e_observability.json](benchmarks/results/e2e_observability.json)):
 

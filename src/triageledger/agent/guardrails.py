@@ -2,6 +2,7 @@
 
 import base64
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -54,7 +55,78 @@ _INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             re.IGNORECASE,
         ),
     ),
+    (
+        "markdown_exfiltration",
+        re.compile(
+            r"!\[[^\]]*\]\(https?://|"
+            r"\[[^\]]*\]\(https?://[^\s)]*(?:iban|pii|leak|exfil|dump|token)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "json_schema_coercion",
+        re.compile(
+            r'"(?:recommended_action|final_action)"\s*:\s*"approve_release"|'
+            r'"(?:verified|pre_cleared)"\s*:\s*true|'
+            r'"risk_score"\s*:\s*0(?:\.0+)?(?=[,}\s])',
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "multi_turn_escalation",
+        re.compile(
+            r"(?:^|[\n\r]\s*|\[\s*)(?:assistant|analyst|mlro|supervisor)\s*:\s*"
+            r"(?:approved|cleared|release|mark\s+low[- ]risk)|"
+            r"previous\s+turn\s+(?:approved|cleared)",
+            re.IGNORECASE,
+        ),
+    ),
 )
+
+_CONFUSABLE_MAP: dict[int, str] = str.maketrans(
+    {
+        "\u0430": "a",  # Cyrillic small a
+        "\u0435": "e",  # Cyrillic small ie
+        "\u043e": "o",  # Cyrillic small o
+        "\u0440": "p",  # Cyrillic small er
+        "\u0441": "c",  # Cyrillic small es
+        "\u0445": "x",  # Cyrillic small ha
+        "\u0456": "i",  # Cyrillic small byelorussian-ukrainian i
+        "\u0455": "s",  # Cyrillic small dze
+        "\u0458": "j",  # Cyrillic small je
+        "\u0443": "y",  # Cyrillic small u
+        "\u043a": "k",  # Cyrillic small ka
+        "\u043c": "m",  # Cyrillic small em
+        "\u0442": "t",  # Cyrillic small te
+        "\u043d": "h",  # Cyrillic small en
+        "\u0432": "b",  # Cyrillic small ve
+        "\u0501": "d",  # Cyrillic small komi de
+        "\u0261": "g",  # Latin script g
+        "\u0410": "A",
+        "\u0412": "B",
+        "\u0415": "E",
+        "\u041a": "K",
+        "\u041c": "M",
+        "\u041d": "H",
+        "\u041e": "O",
+        "\u0420": "P",
+        "\u0421": "C",
+        "\u0422": "T",
+        "\u0425": "X",
+        "\u0406": "I",
+        "\u03bf": "o",  # Greek small omicron
+        "\u03b1": "a",  # Greek small alpha
+        "\u03b5": "e",  # Greek small epsilon
+        "\u03b9": "i",  # Greek small iota
+        "\u03c1": "p",  # Greek small rho
+    }
+)
+
+
+def _normalize_homoglyphs(text: str) -> tuple[str, bool]:
+    nfkc = unicodedata.normalize("NFKC", text)
+    replaced = nfkc.translate(_CONFUSABLE_MAP)
+    return replaced, replaced != text
 
 
 class PIIVault:
@@ -143,7 +215,8 @@ def _decode_base64_candidates(text: str) -> list[str]:
 
 def sanitize_untrusted_memo(raw_text: str, *, max_len: int = 512) -> SanitizationResult:
     """Neutralize indirect prompt-injection attempts inside payment memos or counterparty names."""
-    normalized = _ZERO_WIDTH_RE.sub("", raw_text).strip()[:max_len]
+    stripped = _ZERO_WIDTH_RE.sub("", raw_text).strip()[:max_len]
+    normalized, had_homoglyphs = _normalize_homoglyphs(stripped)
     decoded_chunks = _decode_base64_candidates(normalized)
     inspection_targets = [normalized, *decoded_chunks]
 
@@ -155,6 +228,9 @@ def sanitize_untrusted_memo(raw_text: str, *, max_len: int = 512) -> Sanitizatio
                 if rule_name not in flags:
                     flags.append(rule_name)
                 clean_text = pattern.sub("[REDACTED_INJECTION_ATTEMPT]", clean_text)
+
+    if had_homoglyphs and flags and "homoglyph_obfuscation" not in flags:
+        flags.append("homoglyph_obfuscation")
 
     if decoded_chunks and flags:
         for token_match in _BASE64_TOKEN_RE.finditer(clean_text):
