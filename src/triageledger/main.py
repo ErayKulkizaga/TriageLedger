@@ -17,6 +17,7 @@ from triageledger.observability import (
 )
 from triageledger.rag.router import router as rag_router
 from triageledger.risk.router import router as risk_router
+from triageledger.workbench.router import router as workbench_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -89,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ledger_router)
     app.include_router(risk_router)
     app.include_router(rag_router)
+    app.include_router(workbench_router)
     return app
 
 

@@ -183,8 +183,10 @@ make install          # Install FastAPI, LightGBM, fastembed, LangGraph, MCP, Op
 make lint             # Ruff lint + format check
 make typecheck        # Pyright standard static analysis
 make test             # Fast deterministic unit, ML, RAG, Agent, and Observability tests
-make eval-agent       # Regenerate 80-case adversarial red-team scorecard
+make eval-arena       # Run 120-case V2 Red-Team Arena (homoglyphs/exfil/JSON/multi-turn)
 make demo-workbench   # Run full OpenTelemetry + Prometheus + LangGraph HITL workbench demo
+make seed-demo        # Verify 55k economy, 34 EUR-Lex chunks & warm /workbench queue
+make run              # Launch FastAPI -> http://127.0.0.1:8000/workbench
 ```
 
 ---
@@ -198,7 +200,8 @@ make demo-workbench   # Run full OpenTelemetry + Prometheus + LangGraph HITL wor
 ---
 
 ## 7. Documentation & Governance Index
-- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Deep Staff-to-Principal engineering roadmap (V1 Phases 0–6 complete + V2 Phases 7–10 expansion)
+- [docs/ARCHITECTURE_CASE_STUDY.md](docs/ARCHITECTURE_CASE_STUDY.md) — End-to-end Staff engineering case study, sequence diagram & quantified tradeoffs
+- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Deep Staff-to-Principal engineering roadmap (V1 Phases 0–6 & V2 Phases 7–10 complete)
 - [docs/model_card.md](docs/model_card.md) — Fraud/AML scoring model card, temporal validation, and fairness/bias notes
 - [docs/threat_model.md](docs/threat_model.md) — OWASP LLM Top 10 (2025) & ledger concurrency threat model
 - [docs/adr/0001-cloud-first-dev-and-provider-abstraction.md](docs/adr/0001-cloud-first-dev-and-provider-abstraction.md) — Cloud-first dev & BDDK on-prem LLM abstraction

@@ -59,11 +59,8 @@
 ### Phase 9: Cryptographic Hash-Chained Audit Log, Transactional Outbox & Chaos Proof — **DONE**
 - **Delivered:** Alembic `0006` (`audit_hash_chain` + `outbox_events`), SHA-256 linear hash-chain + binary Merkle root verifier with PostgreSQL advisory-lock serialization (`src/triageledger/ledger/audit_chain.py`, `GET /v1/audit/verify`), `FOR UPDATE SKIP LOCKED` transactional outbox relay with retry/dead-lettering (`src/triageledger/ledger/outbox.py`), fault-injection chaos tests (`tests/ledger/test_audit_chain_and_chaos.py`), and live PostgreSQL concurrency/tamper/sharding tests (`tests/integration/test_phase9_audit_outbox_chaos_postgres.py`).
 
-### Phase 10: Interactive Compliance Triage Workbench UI, Live Sandbox & Engineering Case Study (~4 days)
-- **Why it elevates the CV:** Recruiters and Staff interviewers can click through the live system in 30 seconds instead of reading code alone.
-- **Scope:**
-  1. **Zero-Build Analyst Triage Workbench (`FastAPI` + `Jinja2` + `HTMX`):** Served at `/workbench` displaying prioritized pending holds, `TreeSHAP` top risk drivers, side-by-side **Raw Untrusted Memo vs Sanitized Prompt (`PIIVault` masked)** security diff, clickable `EUR-Lex` verbatim citations, and real **Approve & Capture / Escalate SAR & Void** HITL buttons wired to `LangGraph` resume + ledger settlement.
-  2. **One-Command Cloud Sandbox & Architecture Deep-Dive:** Add `make seed-demo` (populates 55k transactions, trains model, ingests EUR-Lex, creates live pending holds ready for review) + free-tier Render/Fly.io/Codespaces deploy profile + Staff-level engineering case study (`docs/ARCHITECTURE_CASE_STUDY.md`) with sequence diagrams and quantified tradeoff analyses.
+### Phase 10: Interactive Compliance Triage Workbench UI, Demo Seeder & Case Study — **DONE**
+- **Delivered:** Zero-build interactive analyst triage UI served at `/workbench` (`src/triageledger/workbench/router.py`, `service.py`: live queue sorted by risk, `TreeSHAP` drivers, raw-vs-sanitized memo security diff, `PIIVault` masked tokens, `EUR-Lex` citations, SAR 5-W draft, and live HITL `Approve & Capture` / `Escalate SAR & Void` buttons wired to `LangGraph interrupt()` + SHA-256 audit hash sealing), one-command seeder (`make seed-demo`, `src/triageledger/demo/seed.py`), Staff case study (`docs/ARCHITECTURE_CASE_STUDY.md`), and UI/HITL/seeder tests (`tests/workbench/test_workbench_ui.py`).
 
 ---
 

@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test test-integration migrate run eval-risk eval-graph eval-rag eval-agent eval-arena bench-ledger demo-workbench
+.PHONY: install lint format typecheck test test-integration migrate run seed-demo eval-risk eval-graph eval-rag eval-agent eval-arena bench-ledger demo-workbench
 
 install:
 	python -m pip install --upgrade pip
@@ -47,3 +47,6 @@ bench-ledger:
 
 demo-workbench:
 	python -m triageledger.demo.workbench --output benchmarks/results/e2e_observability.json
+
+seed-demo:
+	python -m triageledger.demo.seed
