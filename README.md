@@ -107,7 +107,9 @@ TriageLedger is engineered so contributors and recruiters can build, test, and d
 | Concurrent `A <-> B` Bidirectional Transfers (`40` async tasks) | `0` deadlocks, `0` minor-unit drift *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
 | Duplicate `Idempotency-Key` Replay / Payload Mismatch | `0` duplicate postings / `100%` HTTP `409` *(CI verified)* | `pytest tests/integration/test_ledger_postgres.py` |
 | Two-Phase Pending Hold Capture/Void Races | `0` negative `available_balance_minor` *(CI verified)* | `pytest tests/integration/test_holds_and_settlement_postgres.py` |
-| Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | `—` *(run locally against live Postgres)* | `make bench-ledger` |
+| SHA-256 Hash-Chained Audit & SQL Tamper Detection (`GET /v1/audit/verify`) | `8` concurrent advisory-locked appends, `100%` SQL tamper catch + Merkle root *(CI verified)* | `pytest tests/integration/test_phase9_audit_outbox_chaos_postgres.py` |
+| `SKIP LOCKED` Transactional Outbox & Poison-Retry Dead-Letter | `6/6` exactly-once concurrent worker relay + `3`-attempt dead-letter *(CI verified)* | `pytest tests/integration/test_phase9_audit_outbox_chaos_postgres.py` |
+| Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | Sharding invariant + sweep verified in CI smoke (`bench_hot_account.py`) | `make bench-ledger` |
 | Throughput / Latency (`Locust` headless load test) | `—` *(run locally against live API + Postgres)* | `locust -f benchmarks/locustfile.py --headless` |
 
 ### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`python -m triageledger.risk.cli`)

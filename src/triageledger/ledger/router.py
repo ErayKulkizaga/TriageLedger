@@ -1,7 +1,10 @@
 """FastAPI router exposing double-entry ledger, two-phase holds, and reconciliation endpoints."""
 
+from typing import Any
+
 from fastapi import APIRouter, Header, HTTPException, Request, status
 
+from triageledger.ledger.audit_chain import verify_audit_chain_pg
 from triageledger.ledger.holds import capture_hold, create_hold, void_hold
 from triageledger.ledger.schemas import (
     AccountResponse,
@@ -117,3 +120,11 @@ async def reconcile_settlement_endpoint(
     request: Request,
 ) -> SettlementReconciliationResponse:
     return await reconcile_external_settlement(request.app.state.rw_engine, payload)
+
+
+@router.get("/audit/verify")
+async def verify_audit_chain_endpoint(
+    request: Request,
+    stream_name: str = "global",
+) -> dict[str, Any]:
+    return await verify_audit_chain_pg(request.app.state.ro_engine, stream_name=stream_name)
