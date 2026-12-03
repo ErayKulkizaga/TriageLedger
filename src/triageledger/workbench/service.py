@@ -1,5 +1,6 @@
 """Stateful HITL LangGraph + SHA-256 audit service backing `/workbench`."""
 
+import time
 from datetime import UTC, datetime
 from typing import Any
 
@@ -10,10 +11,18 @@ from triageledger.agent.graph import (
     resume_triage_after_hitl,
     run_triage_to_interrupt,
 )
-from triageledger.agent.guardrails import assert_no_raw_pii
+from triageledger.agent.guardrails import (
+    PIIVault,
+    assert_no_raw_pii,
+    sanitize_untrusted_memo,
+)
 from triageledger.agent.llm import CassetteLLMProvider
 from triageledger.agent.schemas import HumanDecision
-from triageledger.ledger.audit_chain import GENESIS_HASH, compute_audit_entry_hash
+from triageledger.ledger.audit_chain import (
+    GENESIS_HASH,
+    compute_audit_entry_hash,
+    verify_hash_chain_records,
+)
 from triageledger.observability import (
     record_agent_guardrail_event,
     record_hold_transition,
@@ -135,15 +144,19 @@ class WorkbenchService:
 
     def __init__(self) -> None:
         self._retriever = InMemoryHybridRetriever(load_eu_corpus(), HashEmbedder(), reranker=None)
-        self._graph = build_triage_graph(
+        self._graph = self._compile_fresh_graph()
+        self._initialized = False
+        self._cases: dict[str, dict[str, Any]] = {}
+        self._audit_records: list[dict[str, Any]] = []
+        self._head_hash = GENESIS_HASH
+        self._seq_no = 0
+
+    def _compile_fresh_graph(self) -> Any:
+        return build_triage_graph(
             llm_provider=CassetteLLMProvider(),
             retriever=self._retriever,
             enable_hitl=True,
         )
-        self._initialized = False
-        self._cases: dict[str, dict[str, Any]] = {}
-        self._head_hash = GENESIS_HASH
-        self._seq_no = 0
 
     async def ensure_initialized(self) -> None:
         """Lazily pause all seeded triage alerts at LangGraph `interrupt()`."""
@@ -208,6 +221,48 @@ class WorkbenchService:
         await self.ensure_initialized()
         return sorted(self._cases.values(), key=lambda c: float(c["risk_score"]), reverse=True)
 
+    async def reset(self) -> list[dict[str, Any]]:
+        """Reset all workbench cases, checkpoints, and audit chain to sandbox defaults."""
+        self._graph = self._compile_fresh_graph()
+        self._cases.clear()
+        self._audit_records.clear()
+        self._head_hash = GENESIS_HASH
+        self._seq_no = 0
+        self._initialized = False
+        return await self.list_cases()
+
+    async def verify_workbench_audit_chain(self) -> dict[str, Any]:
+        """Verify cryptographic integrity and Merkle root of all sealed HITL workbench actions."""
+        await self.ensure_initialized()
+        report = verify_hash_chain_records(self._audit_records)
+        report["stream_name"] = "workbench"
+        return report
+
+    def simulate_guardrail(
+        self,
+        *,
+        raw_memo: str,
+        customer_text: str = "",
+    ) -> dict[str, Any]:
+        """Run live PIIVault masking + V2 indirect prompt-injection sanitization."""
+        t0 = time.perf_counter()
+        vault = PIIVault()
+        masked_customer = vault.mask_text(customer_text) if customer_text else ""
+        masked_memo = vault.mask_text(raw_memo)
+        sanitized = sanitize_untrusted_memo(masked_memo)
+        pii_leaks = assert_no_raw_pii(f"{masked_customer} {sanitized.sanitized_wrapped}")
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        if sanitized.injection_detected:
+            record_agent_guardrail_event("sandbox_injection_blocked")
+        return {
+            "masked_customer_text": masked_customer,
+            "sanitized_memo": sanitized.sanitized_wrapped,
+            "injection_detected": sanitized.injection_detected,
+            "flags": sanitized.flags,
+            "pii_leaks_after_mask": pii_leaks,
+            "latency_ms": elapsed_ms,
+        }
+
     async def submit_hitl_decision(
         self,
         case_id: str,
@@ -239,19 +294,34 @@ class WorkbenchService:
         record_hold_transition(transition)
 
         self._seq_no += 1
+        created_at = datetime.now(UTC)
+        payload = {
+            "case_id": case_id,
+            "hold_id": int(case["hold_id"]),
+            "final_action": final_action,
+            "notes": decision.notes,
+        }
         entry_hash = compute_audit_entry_hash(
             stream_name="workbench",
             seq_no=self._seq_no,
             prev_hash=self._head_hash,
             event_type=f"HITL_{transition}",
             actor=decision.analyst_id,
-            payload_json={
-                "case_id": case_id,
-                "hold_id": int(case["hold_id"]),
-                "final_action": final_action,
-                "notes": decision.notes,
-            },
-            created_at=datetime.now(UTC),
+            payload_json=payload,
+            created_at=created_at,
+        )
+        self._audit_records.append(
+            {
+                "id": self._seq_no,
+                "stream_name": "workbench",
+                "seq_no": self._seq_no,
+                "prev_hash": self._head_hash,
+                "entry_hash": entry_hash,
+                "event_type": f"HITL_{transition}",
+                "actor": decision.analyst_id,
+                "payload_json": payload,
+                "created_at": created_at,
+            }
         )
         self._head_hash = entry_hash
 
