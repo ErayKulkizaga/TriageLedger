@@ -17,6 +17,9 @@ def test_helm_chart_metadata_and_values_are_valid_yaml() -> None:
 
     values = yaml.safe_load((CHART_DIR / "values.yaml").read_text(encoding="utf-8"))
     assert values["service"]["port"] == 8000
+    assert values["image"]["tag"] != "latest"
+    assert values["probes"]["livenessPath"] == "/healthz"
+    assert values["probes"]["readinessPath"] in {"/healthz", "/readyz"}
     assert values["podSecurityContext"]["runAsNonRoot"] is True
     assert values["containerSecurityContext"]["allowPrivilegeEscalation"] is False
     assert values["containerSecurityContext"]["readOnlyRootFilesystem"] is True
@@ -41,12 +44,15 @@ def test_helm_chart_contains_required_k8s_templates_and_probes() -> None:
         assert path.exists(), f"Missing Helm template: {filename}"
 
     deploy_tpl = (TEMPLATES_DIR / "deployment.yaml").read_text(encoding="utf-8")
+    assert "automountServiceAccountToken: false" in deploy_tpl
     assert "livenessProbe:" in deploy_tpl
     assert "readinessProbe:" in deploy_tpl
-    assert "path: /health" in deploy_tpl
+    assert ".Values.probes.livenessPath" in deploy_tpl
+    assert ".Values.probes.readinessPath" in deploy_tpl
     assert "podSecurityContext" in deploy_tpl
     assert "containerSecurityContext" in deploy_tpl
 
     worker_tpl = (TEMPLATES_DIR / "outbox-worker-deployment.yaml").read_text(encoding="utf-8")
+    assert "automountServiceAccountToken: false" in worker_tpl
     assert "triageledger.ledger.outbox_worker" in worker_tpl
     assert ".Values.outboxWorker.enabled" in worker_tpl

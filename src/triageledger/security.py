@@ -1,5 +1,6 @@
 """Production HTTP security middlewares: rate limiting, CSP headers, body limits & demo guard."""
 
+import hmac
 import time
 from collections import OrderedDict, deque
 
@@ -86,18 +87,20 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         read_per_min: int = 120,
         write_per_min: int = 30,
         max_tracked_ips: int = 4096,
+        trust_proxy_headers: bool = False,
     ) -> None:
         super().__init__(app)
         self.read_per_min = max(read_per_min, 1)
         self.write_per_min = max(write_per_min, 1)
         self.max_tracked_ips = max(max_tracked_ips, 64)
+        self.trust_proxy_headers = trust_proxy_headers
         self._buckets: OrderedDict[str, deque[float]] = OrderedDict()
 
-    @staticmethod
-    def _client_key(request: Request, is_write: bool) -> str:
-        forwarded = request.headers.get("x-forwarded-for", "")
+    def _client_key(self, request: Request, is_write: bool) -> str:
+        forwarded = request.headers.get("x-forwarded-for", "") if self.trust_proxy_headers else ""
         if forwarded:
-            ip = forwarded.split(",", 1)[0].strip()
+            # Rightmost proxy-appended hop prevents spoofing via client-prepended XFF entries.
+            ip = forwarded.split(",")[-1].strip() or "unknown"
         elif request.client is not None:
             ip = request.client.host
         else:
@@ -164,3 +167,28 @@ class PublicDemoGuardMiddleware(BaseHTTPMiddleware):
             status_code=403,
             content={"detail": "Endpoint disabled in public sandbox demo mode."},
         )
+
+
+class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
+    """Constant-time `X-API-Key` guard for `/v1/*` and `/metrics` when `API_AUTH_TOKEN` is set."""
+
+    _PROTECTED_PREFIXES: tuple[str, ...] = ("/v1/", "/metrics")
+
+    def __init__(self, app: ASGIApp, *, api_auth_token: str) -> None:
+        super().__init__(app)
+        self._expected_token = api_auth_token
+
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
+        path = request.url.path
+        if any(path == p.rstrip("/") or path.startswith(p) for p in self._PROTECTED_PREFIXES):
+            provided = request.headers.get("x-api-key", "")
+            if not provided or not hmac.compare_digest(provided, self._expected_token):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Missing or invalid X-API-Key."},
+                )
+        return await call_next(request)

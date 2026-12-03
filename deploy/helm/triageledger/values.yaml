@@ -1,9 +1,15 @@
+# Note: Use replicaCount: 1 when running PUBLIC_DEMO_MODE=true (in-memory /workbench).
+# PostgreSQL-backed /v1/* production API scales horizontally (2..6 replicas via HPA).
 replicaCount: 2
 
 image:
   repository: ghcr.io/eraykulkizaga/triageledger
   pullPolicy: IfNotPresent
-  tag: "latest"
+  tag: "0.2.1"
+
+probes:
+  livenessPath: /healthz
+  readinessPath: /healthz
 
 service:
   type: ClusterIP

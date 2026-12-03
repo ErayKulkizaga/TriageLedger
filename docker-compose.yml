@@ -18,7 +18,7 @@ services:
       retries: 10
 
   jaeger:
-    image: jaegertracing/all-in-one:latest
+    image: jaegertracing/all-in-one:1.63.0
     container_name: triageledger-jaeger
     profiles: ["observability"]
     ports:
@@ -27,7 +27,7 @@ services:
       - "4318:4318"
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v2.55.1
     container_name: triageledger-prometheus
     profiles: ["observability"]
     ports:
@@ -36,7 +36,7 @@ services:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.5.7
     container_name: triageledger-ollama
     profiles: ["local-llm"]
     ports:

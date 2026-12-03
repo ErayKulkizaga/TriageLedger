@@ -19,6 +19,7 @@ from triageledger.observability import (
 from triageledger.rag.router import router as rag_router
 from triageledger.risk.router import router as risk_router
 from triageledger.security import (
+    ApiKeyAuthMiddleware,
     PublicDemoGuardMiddleware,
     RateLimitMiddleware,
     RequestBodySizeLimitMiddleware,
@@ -58,10 +59,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(ObservabilityMiddleware)
     if resolved_settings.public_demo_mode:
         app.add_middleware(PublicDemoGuardMiddleware)
+    if resolved_settings.api_auth_token:
+        app.add_middleware(
+            ApiKeyAuthMiddleware,
+            api_auth_token=resolved_settings.api_auth_token,
+        )
     app.add_middleware(
         RateLimitMiddleware,
         read_per_min=resolved_settings.rate_limit_read_per_min,
         write_per_min=resolved_settings.rate_limit_write_per_min,
+        trust_proxy_headers=resolved_settings.trust_proxy_headers,
     )
     app.add_middleware(
         RequestBodySizeLimitMiddleware,

@@ -58,28 +58,31 @@ async def relay_outbox_batch(
     failed = 0
 
     async with engine.begin() as conn:
-        filter_clause = "AND aggregate_type = :aggregate_type " if aggregate_type else ""
-        params: dict[str, Any] = {"batch_size": batch_size}
         if aggregate_type:
-            params["aggregate_type"] = aggregate_type
-
-        rows = (
-            (
-                await conn.execute(
-                    text(
-                        "SELECT id, aggregate_type, aggregate_id, event_type, "
-                        "idempotency_key, payload_json, attempts "
-                        "FROM outbox_events "
-                        f"WHERE status = 'pending' {filter_clause}"
-                        "ORDER BY id ASC LIMIT :batch_size "
-                        "FOR UPDATE SKIP LOCKED"
-                    ),
-                    params,
-                )
+            claim_sql = text(
+                "SELECT id, aggregate_type, aggregate_id, event_type, "
+                "idempotency_key, payload_json, attempts "
+                "FROM outbox_events "
+                "WHERE status = 'pending' AND aggregate_type = :aggregate_type "
+                "ORDER BY id ASC LIMIT :batch_size "
+                "FOR UPDATE SKIP LOCKED"
             )
-            .mappings()
-            .all()
-        )
+            params: dict[str, Any] = {
+                "batch_size": batch_size,
+                "aggregate_type": aggregate_type,
+            }
+        else:
+            claim_sql = text(
+                "SELECT id, aggregate_type, aggregate_id, event_type, "
+                "idempotency_key, payload_json, attempts "
+                "FROM outbox_events "
+                "WHERE status = 'pending' "
+                "ORDER BY id ASC LIMIT :batch_size "
+                "FOR UPDATE SKIP LOCKED"
+            )
+            params = {"batch_size": batch_size}
+
+        rows = (await conn.execute(claim_sql, params)).mappings().all()
         claimed = len(rows)
 
         for row in rows:

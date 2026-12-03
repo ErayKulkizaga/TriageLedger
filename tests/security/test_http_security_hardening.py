@@ -84,3 +84,38 @@ def test_public_demo_mode_blocks_v1_and_metrics_while_allowing_workbench() -> No
         )
         assert evil_resp.status_code == 200
         assert "access-control-allow-origin" not in evil_resp.headers
+
+
+def test_rate_limiter_ignores_spoofed_xff_when_proxy_headers_untrusted() -> None:
+    """Rotating fake X-Forwarded-For headers must not bypass rate limits by default."""
+    app = create_app(
+        Settings(
+            rate_limit_read_per_min=10,
+            rate_limit_write_per_min=2,
+            trust_proxy_headers=False,
+        )
+    )
+    with TestClient(app) as client:
+        statuses = [
+            client.post(
+                f"/workbench/cases/missing-{i}/decide",
+                headers={"X-Forwarded-For": f"198.51.100.{i}"},
+                json={"decision": "APPROVE_RELEASE", "analyst_id": "spoof"},
+            ).status_code
+            for i in range(1, 4)
+        ]
+        assert statuses == [404, 404, 429]
+
+
+def test_api_key_auth_middleware_protects_v1_and_metrics_when_configured() -> None:
+    """When api_auth_token is configured, /v1/* and /metrics must require exact X-API-Key."""
+    app = create_app(Settings(api_auth_token="super-secret-ops-token"))
+    with TestClient(app) as client:
+        assert client.get("/healthz").status_code == 200
+        assert client.get("/metrics").status_code == 401
+        assert client.get("/metrics", headers={"X-API-Key": "wrong"}).status_code == 401
+        assert (
+            client.get("/metrics", headers={"X-API-Key": "super-secret-ops-token"}).status_code
+            == 200
+        )
+        assert client.get("/v1/audit/verify").status_code == 401

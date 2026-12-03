@@ -1,4 +1,9 @@
-"""Stateful HITL LangGraph + SHA-256 audit service backing `/workbench`."""
+"""Stateful HITL LangGraph + SHA-256 audit service backing `/workbench`.
+
+shortcut: The interactive `/workbench` demo queue uses in-process memory so the public
+sandbox runs with zero external DB dependencies (single replica in `PUBLIC_DEMO_MODE=true`).
+Production multi-replica `/v1/*` ledger and audit state lives in PostgreSQL.
+"""
 
 import time
 from datetime import UTC, datetime

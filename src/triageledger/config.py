@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     kafka_client_id: str = "triageledger-outbox-relay"
 
     public_demo_mode: bool = False
+    trust_proxy_headers: bool = False
+    api_auth_token: str = ""
     rate_limit_read_per_min: int = 120
     rate_limit_write_per_min: int = 30
     max_request_body_bytes: int = 65_536

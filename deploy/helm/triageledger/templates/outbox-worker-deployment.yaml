@@ -18,6 +18,7 @@ spec:
         {{- include "triageledger.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: outbox-worker
     spec:
+      automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:

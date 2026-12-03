@@ -208,7 +208,7 @@ def _decode_base64_candidates(text: str) -> list[str]:
             decoded = raw.decode("utf-8", errors="strict")
             if decoded.isprintable():
                 decoded_parts.append(decoded)
-        except Exception:
+        except (ValueError, UnicodeDecodeError):
             continue
     return decoded_parts
 

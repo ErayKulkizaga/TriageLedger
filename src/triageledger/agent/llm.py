@@ -206,5 +206,6 @@ class OpenAICompatibleLLMProvider:
                         continue
                     raise
 
-        assert last_exc is not None
-        raise last_exc
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError("OpenAICompatibleLLMProvider exhausted retries without response.")
