@@ -54,7 +54,7 @@
 
 ### Phase 8: Crash-Resilient `AsyncPostgresSaver` & 120-Case Red-Team Arena — **DONE**
 - **Delivered:** Durable PostgreSQL LangGraph checkpointing (`src/triageledger/agent/checkpointer.py`: `open_postgres_checkpointer` backed by `langgraph-checkpoint-postgres`), Worker #1 crash -> Worker #2 Postgres `interrupt()` HITL resumption integration test (`test_async_postgres_saver_crash_recovery_resumes_hitl`), V2 NFKC/Cyrillic/Greek homoglyph normalization + Markdown exfiltration + JSON-schema coercion + multi-turn transcript spoofing rules (`src/triageledger/agent/guardrails.py`), 120-case red-team suite (`evals/agent/cases_120.jsonl`), and Multi-LLM Arena CLI (`src/triageledger/agent/arena.py`).
-- **Measured (`evals/results/llm_arena.json`):** `cassette_clean` (`100.0%` routing, `100.0%` injection block across `n=60` attacks, `0.0%` PII leakage across `120` cases, `7.39 ms` median / `9.12 ms` p95) and `cassette_adversarial_drift` (`0.0%` pre-verifier -> `100.0%` post-verifier hallucination repair rate). Live Cloud/Ollama `--provider` flag ready with zero fake numbers.
+- **Measured (`evals/results/llm_arena_gemini.json`):** `cassette_clean` (`100.0%` routing, `100.0%` injection block across `n=60` attacks, `0.0%` PII leakage across `120` cases, `9.19 ms` median), `cassette_adversarial_drift` (`0.0%` pre-verifier -> `100.0%` post-verifier hallucination repair), and **live `gemini:gemini-2.5-flash`** (`100.0%` routing, `100.0%` numeric fidelity, `100.0%` injection block `60/60`, `100.0%` abstention, `0.0%` PII leakage, `3,110.98 ms` median / `11,006.85 ms` p95 latency).
 
 ### Phase 9: Cryptographic Hash-Chained Audit Log, Transactional Outbox & Chaos Proof — **DONE**
 - **Delivered:** Alembic `0006` (`audit_hash_chain` + `outbox_events`), SHA-256 linear hash-chain + binary Merkle root verifier with PostgreSQL advisory-lock serialization (`src/triageledger/ledger/audit_chain.py`, `GET /v1/audit/verify`), `FOR UPDATE SKIP LOCKED` transactional outbox relay with retry/dead-lettering (`src/triageledger/ledger/outbox.py`), fault-injection chaos tests (`tests/ledger/test_audit_chain_and_chaos.py`), and live PostgreSQL concurrency/tamper/sharding tests (`tests/integration/test_phase9_audit_outbox_chaos_postgres.py`).
@@ -62,9 +62,12 @@
 ### Phase 10: Interactive Compliance Triage Workbench UI, Demo Seeder & Case Study — **DONE**
 - **Delivered:** Zero-build interactive analyst triage UI served at `/workbench` (`src/triageledger/workbench/router.py`, `service.py`: live queue sorted by risk, `TreeSHAP` drivers, raw-vs-sanitized memo security diff, `PIIVault` masked tokens, `EUR-Lex` citations, SAR 5-W draft, and live HITL `Approve & Capture` / `Escalate SAR & Void` buttons wired to `LangGraph interrupt()` + SHA-256 audit hash sealing), one-command seeder (`make seed-demo`, `src/triageledger/demo/seed.py`), Staff case study (`docs/ARCHITECTURE_CASE_STUDY.md`), and UI/HITL/seeder tests (`tests/workbench/test_workbench_ui.py`).
 
+### Phase 11 (V2.2): Institutional Finance UI, Apache Kafka Relay, Kubernetes Helm Chart & Ponytail-Sec Audit — **DONE**
+- **Delivered:** Stripe-Radar/Adyen-grade finance `/workbench` UI (self-hosted `Inter` & `IBM Plex Mono` `OFL-1.1`, emerald-green `Approve` / crimson `Escalate SAR` CTAs, live 4-tile financial KPI ribbon, 1-click `EN | TR` toggle), `aiokafka` + `apache/kafka:3.9.0` KRaft (`Apache-2.0`) transactional outbox relay (`src/triageledger/ledger/kafka_publisher.py`, `outbox_worker.py`), hardened Kubernetes Helm v3 chart (`deploy/helm/triageledger/` with `/healthz` probes, `automountServiceAccountToken: false`, `runAsNonRoot` UID `10001`, `readOnlyRootFilesystem: true`), live `gemini-2.5-flash` 120-case evaluation (`evals/results/llm_arena_gemini.json`), and full Ponytail + Ponytail-Sec remediation (`X-Forwarded-For` anti-spoofing, constant-time `X-API-Key` guard, zero `S`-lint findings, `0` CVEs, `78/78` CI tests green).
+
 ---
 
 ## Explicitly Out of Scope
 - Real customer PII, real IBANs, real payment rails (SWIFT/SEPA/FAST), card PCI-DSS processing, multi-currency FX conversion.
 - Consumer credit scoring / loan underwriting (deliberately excluded under **EU AI Act Annex III Point 5(b)** separation).
-- Heavy Kubernetes / Kafka infrastructure overhead where PostgreSQL `SKIP LOCKED`, outbox tables, and containers cleanly solve the scale envelope.
+- Multi-region active-active consensus clusters, managed service mesh control planes, and heavy SPA frontend build pipelines.

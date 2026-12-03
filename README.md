@@ -7,7 +7,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](PROJECT_PLAN.md)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ErayKulkizaga/TriageLedger)
 
-> **Status:** **V2.1 complete** — Immutable Double-Entry Ledger + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, EUR-Lex Hybrid RAG, Guardrailed `LangGraph` + `MCPServer` Copilot, Institutional Daylight `/workbench` (`EN | TR` toggle, self-hosted `Inter` & `IBM Plex Mono`), DORA Observability, and hardened Kubernetes Helm v3 Chart (`kind`/`k3s`). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
+> **Status:** **V2.2 complete & Ponytail-Sec audited (`78/78` CI tests, `0` CVEs, `0` Bandit-S findings)** — Immutable Double-Entry Ledger + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, EUR-Lex Hybrid RAG, Guardrailed `LangGraph` + `MCPServer` Copilot (live **`gemini-2.5-flash`** 120-case red-team verified), Institutional Finance `/workbench` (`EN | TR` toggle, self-hosted `Inter` & `IBM Plex Mono`), DORA Observability, and hardened Kubernetes Helm v3 Chart (`kind`/`k3s`). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
 
 ---
 
@@ -76,7 +76,7 @@ Bank and fintech financial-crime teams face two simultaneous failures:
       [3. DORA-ALIGNED OBSERVABILITY & EVAL HARNESS]
         - OpenTelemetry traces -> Jaeger (`Apache-2.0`)
         - Low-cardinality metrics -> Prometheus (`Apache-2.0`) (+ optional Grafana)
-        - Two-tier Evals: Deterministic Cassette CI (<90s) + Live 80-Case Eval Suite
+        - Two-tier Evals: Deterministic Cassette CI (<90s) + 120-Case Red-Team & Live Gemini 2.5 Flash
 ```
 
 ---
