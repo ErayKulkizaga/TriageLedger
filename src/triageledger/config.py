@@ -36,6 +36,21 @@ class Settings(BaseSettings):
     otel_service_name: str = "triageledger-api"
     otel_exporter_otlp_endpoint: str = ""
 
+    public_demo_mode: bool = False
+    rate_limit_read_per_min: int = 120
+    rate_limit_write_per_min: int = 30
+    max_request_body_bytes: int = 65_536
+    cors_allow_origins: str = ""
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parse comma-separated CORS origin allowlist (never returns wildcard `*`)."""
+        return [
+            origin.strip()
+            for origin in self.cors_allow_origins.split(",")
+            if origin.strip() and origin.strip() != "*"
+        ]
+
     @property
     def sync_database_url(self) -> str:
         """Return a synchronous SQLAlchemy/Alembic connection string."""

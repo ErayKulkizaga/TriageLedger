@@ -4,7 +4,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from triageledger import __version__
 from triageledger.config import Settings, get_settings
@@ -17,6 +18,12 @@ from triageledger.observability import (
 )
 from triageledger.rag.router import router as rag_router
 from triageledger.risk.router import router as risk_router
+from triageledger.security import (
+    PublicDemoGuardMiddleware,
+    RateLimitMiddleware,
+    RequestBodySizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 from triageledger.workbench.router import router as workbench_router
 
 
@@ -49,6 +56,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         otlp_endpoint=resolved_settings.otel_exporter_otlp_endpoint,
     )
     app.add_middleware(ObservabilityMiddleware)
+    if resolved_settings.public_demo_mode:
+        app.add_middleware(PublicDemoGuardMiddleware)
+    app.add_middleware(
+        RateLimitMiddleware,
+        read_per_min=resolved_settings.rate_limit_read_per_min,
+        write_per_min=resolved_settings.rate_limit_write_per_min,
+    )
+    app.add_middleware(
+        RequestBodySizeLimitMiddleware,
+        max_bytes=resolved_settings.max_request_body_bytes,
+    )
+    if resolved_settings.cors_origins_list:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=resolved_settings.cors_origins_list,
+            allow_credentials=False,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+        )
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.get("/", include_in_schema=False)
+    async def root_redirect() -> RedirectResponse:
+        return RedirectResponse(url="/workbench", status_code=307)
 
     @app.get("/healthz", tags=["system"])
     async def healthz() -> dict[str, str]:

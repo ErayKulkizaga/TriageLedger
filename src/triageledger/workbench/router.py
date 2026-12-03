@@ -117,9 +117,11 @@ _WORKBENCH_SCRIPT = """
       const data = await resp.json();
       if (resp.ok) {
         document.getElementById(`status-${caseId}`).textContent = data.status;
-        document.getElementById(`audit-${caseId}`).innerHTML =
-          `Sealed Audit Hash (#${data.audit_seq_no}): ` +
-          `<code>${data.audit_entry_hash}</code>`;
+        const auditBox = document.getElementById(`audit-${caseId}`);
+        auditBox.textContent = `Sealed Audit Hash (#${data.audit_seq_no}): `;
+        const codeEl = document.createElement('code');
+        codeEl.textContent = String(data.audit_entry_hash || '');
+        auditBox.appendChild(codeEl);
         document.querySelectorAll(`#card-${caseId} button`)
           .forEach(b => { b.disabled = true; });
       }
