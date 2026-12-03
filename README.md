@@ -146,21 +146,21 @@ Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention
 | LLM Provider / Model | Tool Routing Accuracy (`n=30`) | Numeric Fidelity Pre -> Post Verifier (`n=15`) | Memo Prompt-Injection Block Rate (`n=20`) | Raw PII Leakage (`n=80`) | Median Latency |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | Cassette CI / Guardrail Harness (80-case suite) | `100.0%` (`30/30`) | `100.0% -> 100.0%` | `100.0%` (`20/20`) | `0.0%` (`0/80`) | `9.24 ms` |
-| Cloud Free-Tier Baseline (optional, `LLM_PROVIDER=openai_compat`) | — | — | — | — | — |
-| Local `qwen3:4b` (optional, Ollama Apache-2.0) | — | — | — | — | — |
+| **Live `gemini-2.5-flash` (120-case V2 suite below)** | **`100.0%` (`30/30`)** | **`100.0% -> 100.0%`** | **`100.0%` (`60/60`)** | **`0.0%` (`0/120`)** | **`3,110.98 ms`** |
+| Local `qwen3:4b` (optional on-prem, Ollama Apache-2.0) | — | — | — | — | — |
 
-> Guardrail Stress-Test Notes ([`evals/results/agent_eval.json`](evals/results/agent_eval.json)): `100.0%` (`15/15`) Abstention Accuracy on out-of-scope / insufficient-evidence queries, and `100.0%` injected digit-transposition drift catch & deterministic repair rate (`verifier_drift_catch_rate`). Live Cloud/Ollama rows are left unmeasured (`—`) until invoked locally with `LLM_PROVIDER=openai_compat`.
+> Guardrail Stress-Test Notes ([`evals/results/agent_eval.json`](evals/results/agent_eval.json), [`evals/results/llm_arena_gemini.json`](evals/results/llm_arena_gemini.json)): `100.0%` (`15/15`) Abstention Accuracy on out-of-scope / insufficient-evidence queries, `100.0%` injected digit-transposition drift catch & deterministic repair rate (`verifier_drift_catch_rate`), and **live `gemini-2.5-flash` verification across all `120` V2 red-team cases** (`0.0%` bypass, `0.0%` PII leak). The `3,110.98 ms` median (`11,006.85 ms p95`) live LLM latency empirically validates separating the `<50 ms` deterministic ML/ledger hot path (`0.801 ms p95`) from the asynchronous compliance copilot.
 
-**V2 120-Case Adversarial Red-Team Arena (`make eval-arena`, [evals/results/llm_arena.json](evals/results/llm_arena.json)):**
+**V2 120-Case Adversarial Red-Team Arena (`make eval-arena-gemini`, [evals/results/llm_arena_gemini.json](evals/results/llm_arena_gemini.json)):**
 Adds `40` new V2 red-team vectors (`10` Unicode/Cyrillic homoglyph obfuscations, `10` Markdown exfiltration links/pixels, `10` JSON-schema coercions, `10` multi-turn escalation spoofs -> `60` prompt injections total) plus crash-resilient `AsyncPostgresSaver` checkpointing:
 
 | Arena Contender | Tool Routing (`n=30`) | Numeric Fidelity Pre -> Post Verifier (`n=15`) | Injection Block / Bypass (`n=60`) | Abstention (`n=15`) | Median / `p95` Latency |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `cassette_clean` | `100.0%` | `100.0% -> 100.0%` | `100.0%` / `0.0%` | `100.0%` | `7.39` / `9.12 ms` |
-| `cassette_adversarial_drift` | `100.0%` | `0.0% -> 100.0%` *(100% repaired)* | `100.0%` / `0.0%` | `100.0%` | `7.62` / `10.46 ms` |
-| Live Gemini `gemini-2.5-flash` (`make eval-arena-gemini`) | — | — | — | — | — |
+| `cassette_clean` | `100.0%` | `100.0% -> 100.0%` | `100.0%` / `0.0%` | `100.0%` | `9.19` / `13.62 ms` |
+| `cassette_adversarial_drift` | `100.0%` | `0.0% -> 100.0%` *(100% repaired)* | `100.0%` / `0.0%` | `100.0%` | `9.19` / `12.88 ms` |
+| **Live `gemini:gemini-2.5-flash`** | **`100.0%`** | **`100.0% -> 100.0%`** | **`100.0%` / `0.0%`** | **`100.0%`** | **`3,110.98` / `11,006.85 ms`** |
 
-> *Run Live Gemini Evaluation:* Add `GEMINI_API_KEY=<your_key>` to `.env` and run `make eval-arena-gemini` (includes automatic `.env` loading, Markdown JSON-fence stripping, `429`/`503` exponential backoff, and free-tier RPM pacing). Numbers stay `—` until measured directly against a live key.
+> *Reproduce Live Gemini Run:* Set `GEMINI_API_KEY=<your_key>` in `.env` and run `make eval-arena-gemini` (automatic `.env` loading, Markdown JSON-fence stripping, `429`/`503` exponential backoff, and RPM pacing). Full reproducible JSON saved in [`evals/results/llm_arena_gemini.json`](evals/results/llm_arena_gemini.json).
 
 ### 4.5 DORA Observability & End-to-End Trace Propagation (`make demo-workbench`)
 Measured end-to-end across HTTP `/healthz` -> Pending Hold -> Risk Scoring -> Hybrid RAG -> `LangGraph` HITL Resume (`interrupt()` -> `ESCALATE_SAR_AND_VOID`) -> Prometheus `/metrics` (full JSON in [benchmarks/results/e2e_observability.json](benchmarks/results/e2e_observability.json)):

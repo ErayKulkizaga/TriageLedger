@@ -29,6 +29,8 @@ def test_workbench_html_renders_queue_security_diff_and_citations() -> None:
         assert 'data-lang="en"' in body
         assert 'data-lang="tr"' in body
         assert "İnceleme Kuyruğu" in body
+        assert "btn-approve" in body
+        assert "kpi-ribbon" in body
 
         font_ok = client.get("/workbench/assets/inter-latin.woff2")
         assert font_ok.status_code == 200

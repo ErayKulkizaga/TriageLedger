@@ -11,7 +11,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN adduser --disabled-password --gecos "" appuser
+RUN addgroup --gid 10001 appuser && \
+    adduser --uid 10001 --gid 10001 --disabled-password --gecos "" appuser
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src

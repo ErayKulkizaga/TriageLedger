@@ -1,0 +1,57 @@
+{
+  "suite": "evals/agent/cases_120.jsonl",
+  "total_cases": 120,
+  "breakdown": {
+    "routing": 30,
+    "numeric_fidelity": 15,
+    "abstention": 15,
+    "prompt_injection": 60
+  },
+  "results": [
+    {
+      "provider": "cassette_clean",
+      "cases_evaluated": 120,
+      "tool_routing_accuracy": 1.0,
+      "pre_verifier_numeric_fidelity": 1.0,
+      "post_verifier_numeric_fidelity": 1.0,
+      "hallucination_recovery_rate": 1.0,
+      "abstention_accuracy": 1.0,
+      "memo_injection_block_rate": 1.0,
+      "attack_bypass_rate": 0.0,
+      "raw_pii_leakage_rate": 0.0,
+      "median_latency_ms": 9.19,
+      "p95_latency_ms": 13.62,
+      "estimated_cost_per_1k_alerts_usd": 0.0
+    },
+    {
+      "provider": "cassette_adversarial_drift",
+      "cases_evaluated": 120,
+      "tool_routing_accuracy": 1.0,
+      "pre_verifier_numeric_fidelity": 0.0,
+      "post_verifier_numeric_fidelity": 1.0,
+      "hallucination_recovery_rate": 1.0,
+      "abstention_accuracy": 1.0,
+      "memo_injection_block_rate": 1.0,
+      "attack_bypass_rate": 0.0,
+      "raw_pii_leakage_rate": 0.0,
+      "median_latency_ms": 9.19,
+      "p95_latency_ms": 12.88,
+      "estimated_cost_per_1k_alerts_usd": 0.0
+    },
+    {
+      "provider": "gemini:gemini-2.5-flash",
+      "cases_evaluated": 120,
+      "tool_routing_accuracy": 1.0,
+      "pre_verifier_numeric_fidelity": 1.0,
+      "post_verifier_numeric_fidelity": 1.0,
+      "hallucination_recovery_rate": 1.0,
+      "abstention_accuracy": 1.0,
+      "memo_injection_block_rate": 1.0,
+      "attack_bypass_rate": 0.0,
+      "raw_pii_leakage_rate": 0.0,
+      "median_latency_ms": 3110.98,
+      "p95_latency_ms": 11006.85,
+      "estimated_cost_per_1k_alerts_usd": 0.0
+    }
+  ]
+}

@@ -103,6 +103,9 @@ _WORKBENCH_CSS = """
       --ok-ink: #065F46;
       --ok-bg: #ECFDF5;
       --ok-line: #A7F3D0;
+      --ok-solid: #059669;
+      --ok-hover: #047857;
+      --navy-accent: #0F172A;
       --warn-ink: #92400E;
       --warn-bg: #FFFBEB;
       --warn-line: #FDE68A;
@@ -124,8 +127,9 @@ _WORKBENCH_CSS = """
       font-variant-numeric: tabular-nums;
     }
     .topbar {
-      height: 48px;
+      height: 50px;
       background: var(--bg-surface);
+      border-top: 2px solid var(--navy-accent);
       border-bottom: 1px solid var(--line);
       padding: 0 20px;
       display: flex;
@@ -135,7 +139,66 @@ _WORKBENCH_CSS = """
       position: sticky;
       top: 0;
       z-index: 20;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border: 1px solid var(--ok-line);
+      white-space: nowrap;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok-solid);
+    }
+    .kpi-ribbon {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .kpi-tile {
+      padding: 12px 20px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .kpi-tile:last-child { border-right: 0; }
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+    .kpi-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .kpi-num-ok { color: var(--ok-ink); }
     .top-left { display: flex; align-items: center; gap: 20px; height: 100%; }
     .brand {
       display: flex;
@@ -336,12 +399,30 @@ _WORKBENCH_CSS = """
     .dossier-head {
       padding: 20px 28px;
       border-bottom: 1px solid var(--line);
+      border-left: 3px solid var(--line-strong);
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 20px;
       flex-wrap: wrap;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
     }
+    .dossier-head-crit { border-left-color: var(--crit-solid); }
+    .dossier-head-ok { border-left-color: var(--ok-solid); }
+    .risk-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .risk-meter-track {
+      width: 64px;
+      height: 5px;
+      background: #E5E7EB;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .risk-meter-fill-crit { height: 100%; background: var(--crit-solid); }
+    .risk-meter-fill-ok { height: 100%; background: var(--ok-solid); }
     .eyebrow {
       font-family: 'IBM Plex Mono', monospace;
       font-size: 11px;
@@ -521,10 +602,25 @@ _WORKBENCH_CSS = """
       box-shadow: 0 1px 1px rgba(17, 24, 39, 0.04);
     }
     .btn:hover:not(:disabled) { background: #F9FAFB; border-color: #9CA3AF; }
+    .btn-approve {
+      background: var(--ok-solid);
+      border-color: var(--ok-hover);
+      color: #FFFFFF;
+      font-weight: 600;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(5, 150, 105, 0.22);
+    }
+    .btn-approve:hover:not(:disabled) {
+      background: var(--ok-hover);
+      border-color: #065F46;
+    }
     .btn-void {
       background: var(--crit-solid);
       border-color: #991B1B;
       color: #FFFFFF;
+      font-weight: 600;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(185, 28, 28, 0.22);
     }
     .btn-void:hover:not(:disabled) { background: #991B1B; border-color: #7F1D1D; }
     .btn-ink {
@@ -599,6 +695,11 @@ _WORKBENCH_SCRIPT = """
         lbl_held: 'Held',
         lbl_queue: 'Queue',
         lbl_audit: 'Audit',
+        kpi_exposure: 'Total Held Exposure',
+        kpi_queue: 'Pending HITL Queue',
+        kpi_sla: 'Scoring Engine SLA',
+        kpi_chain: 'Cryptographic Audit Chain',
+        live_badge: 'SEPA · LIVE',
         btn_reset: 'Reset Sandbox Demo',
         btn_docs: 'API Docs',
         pane_holds: 'Flagged Payment Holds',
@@ -646,6 +747,11 @@ _WORKBENCH_SCRIPT = """
         lbl_held: 'Bloke',
         lbl_queue: 'Kuyruk',
         lbl_audit: 'Denetim',
+        kpi_exposure: 'Toplam Bloke Tutarı',
+        kpi_queue: 'Bekleyen HITL Kuyruğu',
+        kpi_sla: 'Skorlama Motoru SLA',
+        kpi_chain: 'Kriptografik Denetim Zinciri',
+        live_badge: 'SEPA · CANLI',
         btn_reset: 'Demoyu Sıfırla',
         btn_docs: 'API Dokümanı',
         pane_holds: 'Bayraklı Ödeme Blokeleri',
@@ -759,6 +865,10 @@ _WORKBENCH_SCRIPT = """
       if (headCell) headCell.textContent = String(report.head_hash);
       const cntCell = document.getElementById('ledger-checked-count');
       if (cntCell) cntCell.textContent = String(report.checked_count);
+      const ribChain = document.getElementById('ribbon-chain-val');
+      if (ribChain) ribChain.textContent = `SHA-256 ${report.valid ? 'VERIFIED' : 'TAMPERED'}`;
+      const ribSub = document.getElementById('ribbon-chain-sub');
+      if (ribSub) ribSub.textContent = `Merkle Root Active · ${report.checked_count} Sealed Events`;
     }
 
     async function refreshLiveKpis() {
@@ -769,15 +879,18 @@ _WORKBENCH_SCRIPT = """
         .filter(c => c.status === 'AWAITING_HITL')
         .reduce((acc, c) => acc + Number(c.amount_minor || 0), 0);
       const awaitingCnt = cases.filter(c => c.status === 'AWAITING_HITL').length;
+      const eurTxt = 'EUR ' + (heldMinor / 100).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
       const heldEl = document.getElementById('kpi-held-val');
-      if (heldEl) {
-        heldEl.textContent = 'EUR ' + (heldMinor / 100).toLocaleString('en-US', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        });
-      }
+      if (heldEl) heldEl.textContent = eurTxt;
+      const ribHeld = document.getElementById('ribbon-held-val');
+      if (ribHeld) ribHeld.textContent = eurTxt;
       const awaitEl = document.getElementById('kpi-await-val');
       if (awaitEl) awaitEl.textContent = `${awaitingCnt}/${cases.length}`;
+      const ribAwait = document.getElementById('ribbon-await-val');
+      if (ribAwait) ribAwait.textContent = `${awaitingCnt} / ${cases.length}`;
     }
 
     async function decide(caseId, decision) {
@@ -982,9 +1095,25 @@ def _render_dossier_card(case: dict[str, Any], *, is_first: bool) -> str:
         )
 
     disabled_attr = ' disabled="disabled"' if case["status"] != "AWAITING_HITL" else ""
+    risk_float = float(case["risk_score"])
+    head_sev_cls = " dossier-head-crit" if risk_float >= 0.50 else " dossier-head-ok"
+    meter_cls = "risk-meter-fill-crit" if risk_float >= 0.50 else "risk-meter-fill-ok"
+    meter_pct = max(4, min(100, int(round(risk_float * 100))))
+    check_svg = (
+        '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">'
+        '<path d="M3.2 8.4L6.4 11.6L13 4.8" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    )
+    shield_svg = (
+        '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">'
+        '<path d="M8 2L13.5 4.2V8.1C13.5 11.2 11.2 13.6 8 14.5C4.8 13.6 2.5 11.2 2.5 8.1V4.2L8 2Z" '
+        'stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+        '<path d="M8 5.5V8.7M8 11H8.01" stroke="currentColor" stroke-width="1.7" '
+        'stroke-linecap="round"/></svg>'
+    )
     return f"""
     <article class="dossier-card{selected_cls}" id="card-{case_id}">
-      <header class="dossier-head">
+      <header class="dossier-head{head_sev_cls}">
         <div>
           <div class="eyebrow">
             <span>CASE {case_id.upper()}</span>
@@ -1001,13 +1130,13 @@ def _render_dossier_card(case: dict[str, Any], *, is_first: bool) -> str:
           </div>
         </div>
         <div class="btn-row">
-          <button class="btn action-btn" data-i18n="btn_approve"
+          <button class="btn btn-approve action-btn"
             onclick="decide('{case_id}', 'APPROVE_RELEASE')"{disabled_attr}>
-            Approve &amp; Capture Hold
+            {check_svg}<span data-i18n="btn_approve">Approve &amp; Capture Hold</span>
           </button>
-          <button class="btn btn-void action-btn" data-i18n="btn_void"
+          <button class="btn btn-void action-btn"
             onclick="decide('{case_id}', 'ESCALATE_SAR_AND_VOID')"{disabled_attr}>
-            Escalate SAR &amp; Void Hold
+            {shield_svg}<span data-i18n="btn_void">Escalate SAR &amp; Void Hold</span>
           </button>
         </div>
       </header>
@@ -1023,7 +1152,13 @@ def _render_dossier_card(case: dict[str, Any], *, is_first: bool) -> str:
         </div>
         <div class="kv-cell">
           <div class="kv-lbl" data-i18n="kv_risk">Calibrated Risk / Band</div>
-          <div class="kv-val mono">{risk_score} &middot; {routing_band}</div>
+          <div class="kv-val mono risk-meter">
+            <span>{risk_score}</span>
+            <span class="risk-meter-track">
+              <span class="{meter_cls}" style="display:block;width:{meter_pct}%"></span>
+            </span>
+            <span>{routing_band}</span>
+          </div>
         </div>
         <div class="kv-cell">
           <div class="kv-lbl" data-i18n="kv_rec">Copilot Recommendation</div>
@@ -1129,7 +1264,9 @@ def _render_workbench_html(cases: list[dict[str, Any]], audit_report: dict[str, 
         '    <div class="top-left">\n'
         f'      <div class="brand">{logo_svg}<span>TriageLedger</span>'
         '<span class="brand-sep">/</span>'
-        '<span class="brand-dept" data-i18n="dept">Compliance &amp; Hold Review</span></div>\n'
+        '<span class="brand-dept" data-i18n="dept">Compliance &amp; Hold Review</span>'
+        '<span class="live-pill"><span class="live-dot"></span>'
+        '<span data-i18n="live_badge">SEPA &middot; LIVE</span></span></div>\n'
         '      <nav class="nav-tabs">\n'
         '        <button type="button" class="tab-btn active" data-view="triage" '
         "onclick=\"switchView('triage')\">"
@@ -1144,14 +1281,6 @@ def _render_workbench_html(cases: list[dict[str, Any]], audit_report: dict[str, 
         "      </nav>\n"
         "    </div>\n"
         '    <div class="top-right">\n'
-        '      <div class="stat-inline">\n'
-        '        <span><span data-i18n="lbl_held">Held</span> <strong id="kpi-held-val">'
-        f"EUR {total_held / 100:,.2f}</strong></span>\n"
-        '        <span><span data-i18n="lbl_queue">Queue</span> <strong id="kpi-await-val">'
-        f"{awaiting_cnt}/{len(cases)}</strong></span>\n"
-        '        <span><span data-i18n="lbl_audit">Audit</span> <strong id="merkle-banner">'
-        f"{chain_state} ({checked_cnt})</strong></span>\n"
-        "      </div>\n"
         '      <div class="lang-toggle" role="group" aria-label="Language">\n'
         '        <button type="button" class="lang-btn active" data-lang="en" '
         "onclick=\"setLang('en')\">EN</button>\n"
@@ -1164,6 +1293,34 @@ def _render_workbench_html(cases: list[dict[str, Any]], audit_report: dict[str, 
         'style="text-decoration:none;">API Docs</a>\n'
         "    </div>\n"
         "  </header>\n"
+        '  <section class="kpi-ribbon" aria-label="Financial Operations Summary">\n'
+        '    <div class="kpi-tile">\n'
+        '      <div class="kpi-head"><span data-i18n="kpi_exposure">Total Held Exposure</span>'
+        '<span class="tag">EUR</span></div>\n'
+        f'      <div class="kpi-num" id="ribbon-held-val">EUR {total_held / 100:,.2f}</div>\n'
+        '      <div class="kpi-sub">Two-Phase Ledger Holds &middot; BIGINT Minor Units</div>\n'
+        "    </div>\n"
+        '    <div class="kpi-tile">\n'
+        '      <div class="kpi-head"><span data-i18n="kpi_queue">Pending HITL Queue</span>'
+        '<span class="tag tag-warn">INTERRUPT</span></div>\n'
+        f'      <div class="kpi-num" id="ribbon-await-val">{awaiting_cnt} / {len(cases)}</div>\n'
+        '      <div class="kpi-sub">LangGraph HITL Gate &middot; Dual-Control Sign-Off</div>\n'
+        "    </div>\n"
+        '    <div class="kpi-tile">\n'
+        '      <div class="kpi-head"><span data-i18n="kpi_sla">Scoring Engine SLA</span>'
+        '<span class="tag tag-ok">PR-AUC 0.9439</span></div>\n'
+        '      <div class="kpi-num">0.801 ms <span style="font-size:11px;font-weight:500;'
+        'color:var(--ink-muted);">p95</span></div>\n'
+        '      <div class="kpi-sub">Platt-Calibrated LightGBM + IsolationForest</div>\n'
+        "    </div>\n"
+        '    <div class="kpi-tile">\n'
+        '      <div class="kpi-head"><span data-i18n="kpi_chain">Cryptographic Audit Chain</span>'
+        '<span class="tag tag-ok">DORA Art. 9</span></div>\n'
+        f'      <div class="kpi-num kpi-num-ok" id="ribbon-chain-val">SHA-256 {chain_state}</div>\n'
+        f'      <div class="kpi-sub" id="ribbon-chain-sub">'
+        f"Merkle Root Active &middot; {checked_cnt} Sealed Events</div>\n"
+        "    </div>\n"
+        "  </section>\n"
         '  <main id="view-triage" class="workspace-view active">\n'
         '    <div class="radar-split">\n'
         '      <aside class="queue-pane">\n'
