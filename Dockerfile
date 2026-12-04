@@ -16,6 +16,7 @@ RUN addgroup --gid 10001 appuser && \
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
+COPY data ./data
 COPY evals ./evals
 COPY docs ./docs
 

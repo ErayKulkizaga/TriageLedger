@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](PROJECT_PLAN.md)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ErayKulkizaga/TriageLedger)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ErayKulkizaga/TriageLedger)
 
 > **Status:** **V4 complete & Ponytail-Sec audited (`87/87` CI tests, `0` CVEs via `pip-audit`, `0` Bandit-S findings)** — Immutable Double-Entry Ledger + Real-Time `<5 ms` ML & Sanctions Hot Path (`POST /v1/transfers/evaluate`, `POST /v1/risk/score`) + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, **64-Article / 6-Regulation EUR-Lex Hybrid RAG** (`528.71 ms` ONNX rerank `p95`), **ISO 20022 (`pacs.008`) & `goAML` SAR XML + 10k-Scale Trigram Sanctions Screening (`172.62x` speedup)**, Guardrailed `LangGraph` + `MCPServer` Copilot (**dual live Gemini 120-case red-team + live Guardrail OFF vs ON ablation**), Institutional Finance `/workbench` (`EN | TR` toggle, optional PostgreSQL `agent_ro` live alerts), DORA Observability, Kubernetes Helm v3 Chart, and 1-click Render Docker Blueprint ([`render.yaml`](render.yaml)). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
 
