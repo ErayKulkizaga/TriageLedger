@@ -72,6 +72,11 @@ def test_pacs008_parser_extracts_exact_minor_units_and_blocks_xxe() -> None:
     with pytest.raises(ValueError, match="XXE"):
         parse_pacs008_xml(xxe_payload)
 
+    for bad_amt in ("NaN", "Infinity", "-10.00", "1e100000"):
+        bad_xml = _SAMPLE_PACS008.replace("14500.99", bad_amt)
+        with pytest.raises(ValueError, match="finite|positive|bounds"):
+            parse_pacs008_xml(bad_xml)
+
 
 def test_compliance_api_and_workbench_goaml_xml_export() -> None:
     """API must screen, parse pacs.008 (blocking XXE with 400), and export PII-free goAML XML."""

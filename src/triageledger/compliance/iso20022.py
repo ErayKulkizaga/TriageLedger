@@ -94,8 +94,10 @@ def parse_pacs008_xml(xml_payload: bytes | str) -> Pacs008Transfer:
         dec_amt = Decimal(amt_el.text.strip())
     except InvalidOperation as exc:
         raise ValueError("Invalid decimal value in <IntrBkSttlmAmt>.") from exc
-    if dec_amt <= 0:
-        raise ValueError("Settlement amount must be strictly positive.")
+    if not dec_amt.is_finite() or dec_amt <= 0 or dec_amt > Decimal("999999999999.99"):
+        raise ValueError(
+            "Settlement amount must be finite, strictly positive, and within ISO 20022 bounds."
+        )
 
     scaled = dec_amt * Decimal("100")
     if scaled != int(scaled):

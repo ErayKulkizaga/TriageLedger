@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal, cast
 
 from sqlalchemy import insert, select, text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from triageledger.db import AuditEvent
 from triageledger.ledger.models import IdempotencyRecord, JournalEntry, PendingHold, Posting
@@ -41,154 +41,163 @@ def _hold_to_response(row: Mapping[str, Any], *, replayed: bool = False) -> Hold
     )
 
 
-async def create_hold(
-    engine: AsyncEngine,
+async def create_hold_in_tx(
+    conn: AsyncConnection,
     req: CreateHoldRequest,
     idempotency_key: str,
 ) -> HoldResponse:
-    """Reserve funds in a pending hold without settling until compliance disposition."""
+    """Reserve funds in a pending hold using an existing caller-managed transaction."""
     if req.source_account_id == req.dest_account_id:
         raise InvalidTransferError("source_account_id and dest_account_id must differ")
 
     request_hash = compute_request_hash(req.model_dump())
     now = datetime.now(UTC)
 
-    async with engine.begin() as conn:
-        await conn.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
-            {"key": idempotency_key},
+    await conn.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": idempotency_key},
+    )
+
+    existing = (
+        (
+            await conn.execute(
+                select(
+                    IdempotencyRecord.request_hash,
+                    IdempotencyRecord.response_json,
+                ).where(IdempotencyRecord.idempotency_key == idempotency_key)
+            )
+        )
+        .mappings()
+        .first()
+    )
+    if existing is not None:
+        if str(existing["request_hash"]) != request_hash:
+            raise IdempotencyConflictError(
+                "Idempotency-Key already used with a different hold payload"
+            )
+        cached = dict(existing["response_json"])
+        cached["replayed"] = True
+        return HoldResponse.model_validate(cached)
+
+    sorted_ids = sorted([req.source_account_id, req.dest_account_id])
+    locked_rows = (
+        (
+            await conn.execute(
+                text(
+                    "SELECT id, account_type, currency, status, balance_minor, held_minor "
+                    "FROM accounts "
+                    "WHERE id = ANY(:ids) "
+                    "ORDER BY id ASC "
+                    "FOR UPDATE"
+                ),
+                {"ids": sorted_ids},
+            )
+        )
+        .mappings()
+        .all()
+    )
+    accounts_by_id = {int(row["id"]): row for row in locked_rows}
+
+    if req.source_account_id not in accounts_by_id:
+        raise AccountNotFoundError(f"Source account {req.source_account_id} not found")
+    if req.dest_account_id not in accounts_by_id:
+        raise AccountNotFoundError(f"Destination account {req.dest_account_id} not found")
+
+    source = accounts_by_id[req.source_account_id]
+    dest = accounts_by_id[req.dest_account_id]
+
+    if str(source["currency"]) != req.currency or str(dest["currency"]) != req.currency:
+        raise CurrencyMismatchError("Account currencies must match hold currency")
+    if str(source["status"]) != "active":
+        raise AccountFrozenError(f"Source account {req.source_account_id} is frozen")
+    if str(dest["status"]) != "active":
+        raise AccountFrozenError(f"Destination account {req.dest_account_id} is frozen")
+
+    source_available = int(source["balance_minor"]) - int(source["held_minor"])
+    if str(source["account_type"]) != "system" and source_available < req.amount_minor:
+        raise InsufficientFundsError(
+            f"Account {req.source_account_id} has insufficient available balance "
+            f"({source_available} < {req.amount_minor})"
         )
 
-        existing = (
-            (
-                await conn.execute(
-                    select(
-                        IdempotencyRecord.request_hash,
-                        IdempotencyRecord.response_json,
-                    ).where(IdempotencyRecord.idempotency_key == idempotency_key)
+    hold_row = (
+        (
+            await conn.execute(
+                insert(PendingHold)
+                .values(
+                    idempotency_key=idempotency_key,
+                    source_account_id=req.source_account_id,
+                    dest_account_id=req.dest_account_id,
+                    currency=req.currency,
+                    amount_minor=req.amount_minor,
+                    status="pending",
+                    reason=req.reason,
+                    memo=req.memo,
+                    created_at=now,
+                )
+                .returning(
+                    PendingHold.id,
+                    PendingHold.idempotency_key,
+                    PendingHold.source_account_id,
+                    PendingHold.dest_account_id,
+                    PendingHold.currency,
+                    PendingHold.amount_minor,
+                    PendingHold.status,
+                    PendingHold.reason,
+                    PendingHold.captured_journal_entry_id,
+                    PendingHold.created_at,
+                    PendingHold.resolved_at,
                 )
             )
-            .mappings()
-            .first()
         )
-        if existing is not None:
-            if str(existing["request_hash"]) != request_hash:
-                raise IdempotencyConflictError(
-                    "Idempotency-Key already used with a different hold payload"
-                )
-            cached = dict(existing["response_json"])
-            cached["replayed"] = True
-            return HoldResponse.model_validate(cached)
+        .mappings()
+        .one()
+    )
 
-        sorted_ids = sorted([req.source_account_id, req.dest_account_id])
-        locked_rows = (
-            (
-                await conn.execute(
-                    text(
-                        "SELECT id, account_type, currency, status, balance_minor, held_minor "
-                        "FROM accounts "
-                        "WHERE id = ANY(:ids) "
-                        "ORDER BY id ASC "
-                        "FOR UPDATE"
-                    ),
-                    {"ids": sorted_ids},
-                )
-            )
-            .mappings()
-            .all()
+    await conn.execute(
+        text("UPDATE accounts SET held_minor = held_minor + :amt WHERE id = :id"),
+        {"amt": req.amount_minor, "id": req.source_account_id},
+    )
+
+    response = _hold_to_response(dict(hold_row), replayed=False)
+
+    await conn.execute(
+        insert(AuditEvent).values(
+            event_type="hold_created",
+            actor="ledger_api",
+            payload_json={
+                "hold_id": response.hold_id,
+                "source_account_id": req.source_account_id,
+                "dest_account_id": req.dest_account_id,
+                "amount_minor": req.amount_minor,
+                "currency": req.currency,
+                "reason": req.reason,
+            },
+            created_at=now,
         )
-        accounts_by_id = {int(row["id"]): row for row in locked_rows}
+    )
 
-        if req.source_account_id not in accounts_by_id:
-            raise AccountNotFoundError(f"Source account {req.source_account_id} not found")
-        if req.dest_account_id not in accounts_by_id:
-            raise AccountNotFoundError(f"Destination account {req.dest_account_id} not found")
-
-        source = accounts_by_id[req.source_account_id]
-        dest = accounts_by_id[req.dest_account_id]
-
-        if str(source["currency"]) != req.currency or str(dest["currency"]) != req.currency:
-            raise CurrencyMismatchError("Account currencies must match hold currency")
-        if str(source["status"]) != "active":
-            raise AccountFrozenError(f"Source account {req.source_account_id} is frozen")
-        if str(dest["status"]) != "active":
-            raise AccountFrozenError(f"Destination account {req.dest_account_id} is frozen")
-
-        source_available = int(source["balance_minor"]) - int(source["held_minor"])
-        if str(source["account_type"]) != "system" and source_available < req.amount_minor:
-            raise InsufficientFundsError(
-                f"Account {req.source_account_id} has insufficient available balance "
-                f"({source_available} < {req.amount_minor})"
-            )
-
-        hold_row = (
-            (
-                await conn.execute(
-                    insert(PendingHold)
-                    .values(
-                        idempotency_key=idempotency_key,
-                        source_account_id=req.source_account_id,
-                        dest_account_id=req.dest_account_id,
-                        currency=req.currency,
-                        amount_minor=req.amount_minor,
-                        status="pending",
-                        reason=req.reason,
-                        memo=req.memo,
-                        created_at=now,
-                    )
-                    .returning(
-                        PendingHold.id,
-                        PendingHold.idempotency_key,
-                        PendingHold.source_account_id,
-                        PendingHold.dest_account_id,
-                        PendingHold.currency,
-                        PendingHold.amount_minor,
-                        PendingHold.status,
-                        PendingHold.reason,
-                        PendingHold.captured_journal_entry_id,
-                        PendingHold.created_at,
-                        PendingHold.resolved_at,
-                    )
-                )
-            )
-            .mappings()
-            .one()
+    await conn.execute(
+        insert(IdempotencyRecord).values(
+            idempotency_key=idempotency_key,
+            request_hash=request_hash,
+            status_code=201,
+            response_json=response.model_dump(mode="json"),
+            created_at=now,
         )
-
-        await conn.execute(
-            text("UPDATE accounts SET held_minor = held_minor + :amt WHERE id = :id"),
-            {"amt": req.amount_minor, "id": req.source_account_id},
-        )
-
-        response = _hold_to_response(dict(hold_row), replayed=False)
-
-        await conn.execute(
-            insert(AuditEvent).values(
-                event_type="hold_created",
-                actor="ledger_api",
-                payload_json={
-                    "hold_id": response.hold_id,
-                    "source_account_id": req.source_account_id,
-                    "dest_account_id": req.dest_account_id,
-                    "amount_minor": req.amount_minor,
-                    "currency": req.currency,
-                    "reason": req.reason,
-                },
-                created_at=now,
-            )
-        )
-
-        await conn.execute(
-            insert(IdempotencyRecord).values(
-                idempotency_key=idempotency_key,
-                request_hash=request_hash,
-                status_code=201,
-                response_json=response.model_dump(mode="json"),
-                created_at=now,
-            )
-        )
+    )
 
     return response
+
+
+async def create_hold(
+    engine: AsyncEngine,
+    req: CreateHoldRequest,
+    idempotency_key: str,
+) -> HoldResponse:
+    """Reserve funds in a pending hold without settling until compliance disposition."""
+    async with engine.begin() as conn:
+        return await create_hold_in_tx(conn, req, idempotency_key)
 
 
 async def capture_hold(

@@ -11,7 +11,7 @@ from __future__ import annotations
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from triageledger.ledger.holds import create_hold
+from triageledger.ledger.holds import create_hold_in_tx
 from triageledger.ledger.schemas import (
     CreateHoldRequest,
     EvaluatedTransferRequest,
@@ -58,25 +58,25 @@ async def evaluate_and_route_transfer(
 
     if score_res.routing_band == "HOLD_FOR_TRIAGE":
         with start_stage_span("hot_path.auto_hold_and_alert"):
-            hold_res = await create_hold(
-                engine,
-                CreateHoldRequest(
-                    source_account_id=payload.source_account_id,
-                    dest_account_id=payload.dest_account_id,
-                    currency=payload.currency,
-                    amount_minor=payload.amount_minor,
-                    reason=(
-                        f"auto_hold:{score_res.sanctions_tier.lower()}"
-                        if score_res.sanctions_tier != "CLEAR"
-                        else "auto_hold:ml_risk_threshold"
-                    ),
-                    memo=payload.memo,
-                ),
-                idempotency_key=idempotency_key,
-            )
-
-            tx_ref = f"hold-{hold_res.hold_id}"
             async with engine.begin() as conn:
+                hold_res = await create_hold_in_tx(
+                    conn,
+                    CreateHoldRequest(
+                        source_account_id=payload.source_account_id,
+                        dest_account_id=payload.dest_account_id,
+                        currency=payload.currency,
+                        amount_minor=payload.amount_minor,
+                        reason=(
+                            f"auto_hold:{score_res.sanctions_tier.lower()}"
+                            if score_res.sanctions_tier != "CLEAR"
+                            else "auto_hold:ml_risk_threshold"
+                        ),
+                        memo=payload.memo,
+                    ),
+                    idempotency_key=idempotency_key,
+                )
+
+                tx_ref = f"hold-{hold_res.hold_id}"
                 existing_alert = (
                     await conn.execute(
                         select(ComplianceAlert.id).where(ComplianceAlert.tx_ref == tx_ref)

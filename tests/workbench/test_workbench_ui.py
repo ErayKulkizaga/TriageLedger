@@ -28,7 +28,8 @@ def test_workbench_html_renders_queue_security_diff_and_citations() -> None:
         assert "Reset Sandbox Demo" in body
         assert 'data-lang="en"' in body
         assert 'data-lang="tr"' in body
-        assert "İnceleme Kuyruğu" in body
+        js_bundle = client.get("/workbench/assets/workbench.js").text
+        assert "İnceleme Kuyruğu" in js_bundle
         assert "btn-approve" in body
         assert "kpi-ribbon" in body
 
@@ -126,7 +127,12 @@ def test_workbench_iso20022_sanctions_simulator_and_xxe_block() -> None:
         html_resp = client.get("/workbench")
         assert html_resp.status_code == 200
         assert "ISO 20022 &amp; Sanctions" in html_resp.text
-        assert "ISO 20022 & Yaptırım" in html_resp.text
+        assert "/workbench/assets/workbench.js" in html_resp.text
+        assert "/workbench/assets/workbench.css" in html_resp.text
+
+        js_resp = client.get("/workbench/assets/workbench.js")
+        assert js_resp.status_code == 200
+        assert "ISO 20022 & Yaptırım" in js_resp.text
 
         xml_ok = (
             '<?xml version="1.0" encoding="UTF-8"?>'
@@ -155,3 +161,38 @@ def test_workbench_iso20022_sanctions_simulator_and_xxe_block() -> None:
             json={"pacs008_xml": "<!DOCTYPE x><Document/>"},
         )
         assert xxe_resp.status_code == 400
+
+
+def test_workbench_static_assets_js_syntax_and_demo_db_isolation() -> None:
+    """Bundled workbench.js must pass syntax check and /db-alerts must stay sandboxed in demo."""
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    app = create_app(Settings(public_demo_mode=True))
+    with TestClient(app) as client:
+        css_resp = client.get("/workbench/assets/workbench.css")
+        assert css_resp.status_code == 200
+        assert "text/css" in css_resp.headers["content-type"]
+
+        js_resp = client.get("/workbench/assets/workbench.js")
+        assert js_resp.status_code == 200
+        assert "javascript" in js_resp.headers["content-type"]
+        assert "innerHTML" not in js_resp.text
+
+        bad_asset = client.get("/workbench/assets/router.py")
+        assert bad_asset.status_code == 404
+
+        db_alerts = client.get("/workbench/db-alerts")
+        assert db_alerts.status_code == 200
+        assert db_alerts.json() == {
+            "mode": "sandbox_memory",
+            "db_connected": False,
+            "alerts": [],
+        }
+
+    node_bin = shutil.which("node")
+    if node_bin is not None:
+        js_path = Path("src/triageledger/workbench/assets/workbench.js")
+        proc = subprocess.run([node_bin, "--check", str(js_path)], capture_output=True, text=True)
+        assert proc.returncode == 0, f"workbench.js syntax error: {proc.stderr}"
