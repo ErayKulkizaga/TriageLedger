@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from triageledger import __version__
+from triageledger.compliance.router import router as compliance_router
 from triageledger.config import Settings, get_settings
 from triageledger.db import check_db_readiness, create_ro_engine, create_rw_engine
 from triageledger.ledger.router import router as ledger_router
@@ -126,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Response(content=payload, media_type=content_type)
 
     app.include_router(ledger_router)
+    app.include_router(compliance_router)
     app.include_router(risk_router)
     app.include_router(rag_router)
     app.include_router(workbench_router)

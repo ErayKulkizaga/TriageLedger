@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from triageledger.agent.schemas import HumanDecision
+from triageledger.compliance.iso20022 import export_goaml_sar_xml
 from triageledger.workbench.service import WorkbenchService
 
 router = APIRouter(prefix="/workbench", tags=["workbench"])
@@ -711,6 +712,7 @@ _WORKBENCH_SCRIPT = """
         nav_hint: 'Navigate',
         btn_approve: 'Approve & Capture Hold',
         btn_void: 'Escalate SAR & Void Hold',
+        btn_goaml: 'Export goAML XML',
         kv_orig: 'Originator (PIIVault)',
         kv_iban: 'Masked IBAN',
         kv_risk: 'Calibrated Risk / Band',
@@ -763,6 +765,7 @@ _WORKBENCH_SCRIPT = """
         nav_hint: 'Gezin',
         btn_approve: 'Onayla & Blokeyi Çek',
         btn_void: 'SAR Bildir & Blokeyi İptal Et',
+        btn_goaml: 'goAML XML İndir',
         kv_orig: 'Gönderici (PIIVault)',
         kv_iban: 'Maskeli IBAN',
         kv_risk: 'Kalibreli Risk / Bant',
@@ -1138,6 +1141,8 @@ def _render_dossier_card(case: dict[str, Any], *, is_first: bool) -> str:
             onclick="decide('{case_id}', 'ESCALATE_SAR_AND_VOID')"{disabled_attr}>
             {shield_svg}<span data-i18n="btn_void">Escalate SAR &amp; Void Hold</span>
           </button>
+          <a href="/workbench/cases/{case_id}/sar.xml" class="btn"
+            style="text-decoration:none;" data-i18n="btn_goaml">Export goAML XML</a>
         </div>
       </header>
 
@@ -1448,6 +1453,26 @@ async def submit_workbench_decision(
     """Resume a paused LangGraph HITL case and seal its SHA-256 audit hash."""
     svc = _get_service(request)
     return await svc.submit_hitl_decision(case_id, decision)
+
+
+@router.get("/cases/{case_id}/sar.xml")
+async def export_workbench_goaml_sar(case_id: str, request: Request) -> Response:
+    """Export a PII-masked UNODC goAML-aligned SAR XML report for a workbench case."""
+    svc = _get_service(request)
+    cases = await svc.list_cases()
+    match = next((c for c in cases if c["case_id"] == case_id), None)
+    if match is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Workbench case '{case_id}' not found.",
+        )
+    xml_body = export_goaml_sar_xml(match)
+    safe_id = "".join(ch for ch in case_id if ch.isalnum() or ch in "-_")
+    return Response(
+        content=xml_body,
+        media_type="application/xml",
+        headers={"Content-Disposition": f'attachment; filename="sar-{safe_id}.xml"'},
+    )
 
 
 @router.post("/reset")
