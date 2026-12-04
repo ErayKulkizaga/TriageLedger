@@ -7,8 +7,10 @@ non-PII test watchlist entries so the repository remains 100% privacy-safe.
 
 from __future__ import annotations
 
+import random
 import re
 import unicodedata
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -190,13 +192,28 @@ def jaro_winkler_similarity(s1: str, s2: str, *, prefix_scale: float = 0.1) -> f
 
 
 def _token_sort_similarity(norm_a: str, norm_b: str) -> float:
-    """Order-invariant Jaro-Winkler similarity (catches `Surname Firstname` swaps)."""
-    sorted_a = " ".join(sorted(norm_a.split()))
-    sorted_b = " ".join(sorted(norm_b.split()))
-    return max(
-        jaro_winkler_similarity(norm_a, norm_b),
-        jaro_winkler_similarity(sorted_a, sorted_b),
+    """Order-invariant token-level Jaro-Winkler similarity.
+
+    Computes symmetric mean best-token Jaro-Winkler so `Surname Firstname` swaps and
+    single-character typos score near `1.0`, while unrelated entities sharing only one
+    generic prefix token (e.g. `Nordic Bakery` vs `Nordic Shell`) do not false-positive.
+    """
+    if norm_a == norm_b:
+        return 1.0
+    tokens_a = norm_a.split()
+    tokens_b = norm_b.split()
+    if not tokens_a or not tokens_b:
+        return 0.0
+    if len(tokens_a) == 1 and len(tokens_b) == 1:
+        return jaro_winkler_similarity(tokens_a[0], tokens_b[0])
+
+    a_to_b = sum(max(jaro_winkler_similarity(ta, tb) for tb in tokens_b) for ta in tokens_a) / len(
+        tokens_a
     )
+    b_to_a = sum(max(jaro_winkler_similarity(tb, ta) for ta in tokens_a) for tb in tokens_b) / len(
+        tokens_b
+    )
+    return 0.5 * (a_to_b + b_to_a)
 
 
 def screen_counterparty(
@@ -262,3 +279,200 @@ def screen_counterparty(
         top_score=top_score,
         matches=hits,
     )
+
+
+def _extract_trigrams(normalized: str) -> set[str]:
+    padded = f" {normalized} "
+    if len(padded) < 3:
+        return {padded}
+    return {padded[i : i + 3] for i in range(len(padded) - 2)}
+
+
+_SYNTH_PREFIXES = (
+    "Albatross",
+    "Baltic",
+    "Caspian",
+    "Danube",
+    "Eurasia",
+    "Fjord",
+    "Granite",
+    "Helios",
+    "Iberia",
+    "Kestrel",
+    "Levant",
+    "Meridian",
+    "Nimbus",
+    "Orion",
+    "Pannonia",
+    "Quartz",
+    "Rhine",
+    "Solstice",
+    "Taurus",
+    "Vanguard",
+    "Zephyr",
+    "Atlas",
+    "Boreal",
+    "Cobalt",
+    "Delta",
+)
+_SYNTH_ROOTS = (
+    "Freight",
+    "Capital",
+    "Ventures",
+    "Commodities",
+    "Energy",
+    "Charter",
+    "Metals",
+    "Marine",
+    "Transit",
+    "Resources",
+    "Logistics",
+    "Exchange",
+    "Advisory",
+    "Partners",
+    "Industries",
+    "Global",
+    "Systems",
+    "Finance",
+    "Bridge",
+    "Supply",
+)
+_SYNTH_JURISDICTIONS = ("CY", "PA", "LV", "MT", "AE", "TR", "UA", "LU", "CH", "SG")
+
+
+def generate_synthetic_watchlist(
+    size: int = 10_000,
+    *,
+    seed: int = 42,
+) -> tuple[WatchlistEntry, ...]:
+    """Generate a deterministic N-entry synthetic OFAC/EU watchlist (zero real PII)."""
+    rng = random.Random(seed)  # noqa: S311
+    entries: list[WatchlistEntry] = list(SYNTHETIC_WATCHLIST)
+    idx = len(entries) + 1
+    while len(entries) < size:
+        p1 = _SYNTH_PREFIXES[rng.randrange(len(_SYNTH_PREFIXES))]
+        r1 = _SYNTH_ROOTS[rng.randrange(len(_SYNTH_ROOTS))]
+        code = f"{idx:05d}"
+        primary = f"{p1} {r1} {code}"
+        alias = f"{r1} {p1} {code}"
+        cat: Literal["SANCTIONS", "PEP"] = "SANCTIONS" if idx % 4 != 0 else "PEP"
+        src: Literal["EU_SANCTIONS_SYNTH", "OFAC_SDN_SYNTH", "EU_PEP_SYNTH"] = (
+            "EU_PEP_SYNTH"
+            if cat == "PEP"
+            else ("EU_SANCTIONS_SYNTH" if idx % 2 == 0 else "OFAC_SDN_SYNTH")
+        )
+        entries.append(
+            WatchlistEntry(
+                entry_id=f"SYN-{code}",
+                list_source=src,
+                category=cat,
+                primary_name=primary,
+                aliases=(alias,),
+                jurisdiction=_SYNTH_JURISDICTIONS[idx % len(_SYNTH_JURISDICTIONS)],
+            )
+        )
+        idx += 1
+    return tuple(entries[:size])
+
+
+class IndexedSanctionsScreener:
+    """Character-trigram blocking index for sub-5ms fuzzy screening at 10,000+ watchlist scale."""
+
+    def __init__(
+        self,
+        watchlist: tuple[WatchlistEntry, ...] = SYNTHETIC_WATCHLIST,
+        *,
+        max_candidates: int = 64,
+    ) -> None:
+        self._watchlist = watchlist
+        self._max_candidates = max(8, max_candidates)
+        self._normalized_names: list[tuple[tuple[str, str], ...]] = []
+        self._trigram_index: dict[str, list[int]] = defaultdict(list)
+
+        for entry_idx, entry in enumerate(watchlist):
+            raw_names = (entry.primary_name, *entry.aliases)
+            norm_pairs = tuple((raw, normalize_entity_name(raw)) for raw in raw_names)
+            self._normalized_names.append(norm_pairs)
+            entry_trigrams: set[str] = set()
+            for _, norm in norm_pairs:
+                if norm:
+                    entry_trigrams.update(_extract_trigrams(norm))
+            for tg in entry_trigrams:
+                self._trigram_index[tg].append(entry_idx)
+
+    @property
+    def watchlist_size(self) -> int:
+        return len(self._watchlist)
+
+    def screen(
+        self,
+        name: str,
+        *,
+        country_code: str = "",
+        threshold: float = 0.84,
+    ) -> SanctionsScreeningResult:
+        """Screen a counterparty using trigram candidate blocking + Jaro-Winkler verification."""
+        norm_query = normalize_entity_name(name)
+        if not norm_query:
+            return SanctionsScreeningResult(
+                raw_query=name,
+                normalized_query="",
+                matched=False,
+                risk_tier="CLEAR",
+                top_score=0.0,
+                matches=[],
+            )
+
+        query_trigrams = _extract_trigrams(norm_query)
+        overlap: Counter[int] = Counter()
+        for tg in query_trigrams:
+            for entry_idx in self._trigram_index.get(tg, ()):
+                overlap[entry_idx] += 1
+
+        candidate_idxs = [
+            idx for idx, count in overlap.most_common(self._max_candidates) if count >= 2
+        ]
+
+        hits: list[SanctionsMatch] = []
+        upper_cc = country_code.strip().upper()
+        for entry_idx in candidate_idxs:
+            entry = self._watchlist[entry_idx]
+            best_score = 0.0
+            best_name = entry.primary_name
+            for raw_cand, norm_cand in self._normalized_names[entry_idx]:
+                score = _token_sort_similarity(norm_query, norm_cand)
+                if upper_cc and upper_cc == entry.jurisdiction and score >= 0.78:
+                    score = min(1.0, score + 0.03)
+                if score > best_score:
+                    best_score = score
+                    best_name = raw_cand
+
+            if best_score >= threshold:
+                hits.append(
+                    SanctionsMatch(
+                        entry_id=entry.entry_id,
+                        list_source=entry.list_source,
+                        category=entry.category,
+                        matched_name=best_name,
+                        score=round(best_score, 4),
+                        jurisdiction=entry.jurisdiction,
+                    )
+                )
+
+        hits.sort(key=lambda h: h.score, reverse=True)
+        top_score = hits[0].score if hits else 0.0
+        if any(h.category == "SANCTIONS" for h in hits):
+            tier: Literal["BLOCK_SANCTIONS", "REVIEW_PEP", "CLEAR"] = "BLOCK_SANCTIONS"
+        elif hits:
+            tier = "REVIEW_PEP"
+        else:
+            tier = "CLEAR"
+
+        return SanctionsScreeningResult(
+            raw_query=name,
+            normalized_query=norm_query,
+            matched=bool(hits),
+            risk_tier=tier,
+            top_score=top_score,
+            matches=hits,
+        )

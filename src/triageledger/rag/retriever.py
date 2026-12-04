@@ -293,12 +293,12 @@ class InMemoryHybridRetriever:
             ordered_uids = [uid for uid, _ in fused]
             abstained = top_lex < 4.5 and top_dense < 0.60
         elif mode == "hybrid_rrf_rerank":
-            fused = rrf_fuse(lex_ranks, dense_ranks, k=60)[:12]
+            fused = rrf_fuse(lex_ranks, dense_ranks, k=60)[:6]
             candidate_uids = [uid for uid, _ in fused]
             if self.reranker is not None and candidate_uids:
                 cand_docs = [
                     f"{self.by_uid[u].article_ref} {self.by_uid[u].title}: "
-                    f"{self.by_uid[u].body_text}"
+                    f"{self.by_uid[u].body_text[:360]}"
                     for u in candidate_uids
                 ]
                 ce_scores = self.reranker.score(query, cand_docs)

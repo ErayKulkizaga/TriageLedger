@@ -8,8 +8,21 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from triageledger.risk.models import ComplianceAlert
+from triageledger.risk.serving import (
+    ScoreTransactionRequest,
+    ScoreTransactionResponse,
+    get_risk_scorer,
+)
 
 router = APIRouter(prefix="/v1", tags=["risk"])
+
+
+@router.post("/risk/score", response_model=ScoreTransactionResponse)
+async def score_transaction_endpoint(
+    payload: ScoreTransactionRequest,
+) -> ScoreTransactionResponse:
+    """Real-time (<5 ms) calibrated ML + Sanctions risk scoring endpoint (zero LLM calls)."""
+    return get_risk_scorer().score(payload)
 
 
 class ComplianceAlertResponse(BaseModel):

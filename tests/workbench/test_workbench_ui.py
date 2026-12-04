@@ -112,10 +112,10 @@ def test_workbench_live_guardrail_simulator_blocks_injection_and_masks_pii() -> 
 
 
 async def test_seed_demo_async_prepares_economy_corpus_and_workbench() -> None:
-    """One-command seeder must populate economy counts, 34 EUR-Lex chunks, and 3 HITL cases."""
+    """One-command seeder must populate economy counts, 64 EUR-Lex chunks, and 3 HITL cases."""
     summary = await seed_demo_async()
     assert summary["transactions_generated"] == 55_000
-    assert summary["eur_lex_chunks_loaded"] == 34
+    assert summary["eur_lex_chunks_loaded"] == 64
     assert summary["workbench_cases_ready"] == 3
 
 

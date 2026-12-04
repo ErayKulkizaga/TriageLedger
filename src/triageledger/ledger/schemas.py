@@ -173,3 +173,33 @@ class SettlementReconciliationResponse(BaseModel):
     missing_external_count: int
     amount_mismatch_count: int
     breaks: list[SettlementBreakItem]
+
+
+class EvaluatedTransferRequest(TransferRequest):
+    """Hot-path transfer request evaluated in real time by ML + Sanctions before posting/holding."""
+
+    counterparty_name: str = Field(default="", max_length=256)
+    pass_through_ratio_1h: float = Field(default=0.0, ge=0.0, le=2.0)
+    shared_device_account_degree: int = Field(default=1, ge=1)
+    amount_zscore_30d: float = Field(default=0.0)
+    hours_since_last_tx: float = Field(default=12.0, ge=0.0)
+    is_new_beneficiary: int = Field(default=0, ge=0, le=1)
+    is_new_device: int = Field(default=0, ge=0, le=1)
+    micro_probe_count_1h: int = Field(default=0, ge=0)
+
+
+class EvaluatedTransferResponse(BaseModel):
+    """Outcome of an end-to-end risk-evaluated transfer (POSTED vs HELD_FOR_TRIAGE)."""
+
+    outcome: Literal["POSTED", "HELD_FOR_TRIAGE"]
+    idempotency_key: str
+    risk_score: float
+    routing_band: Literal["AUTO_APPROVE", "STEP_UP_SCA", "HOLD_FOR_TRIAGE"]
+    sanctions_tier: Literal["BLOCK_SANCTIONS", "REVIEW_PEP", "CLEAR"]
+    model_version: str
+    scoring_latency_ms: float
+    reason_codes: list[dict[str, object]]
+    journal_entry_id: int | None = None
+    hold_id: int | None = None
+    alert_id: int | None = None
+    replayed: bool = False

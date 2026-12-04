@@ -161,3 +161,18 @@ def build_read_only_mcp_server(
         )
 
     return mcp
+
+
+def main() -> None:
+    """Run the strictly read-only MCP server over stdio backed by PostgreSQL `agent_ro`."""
+    from triageledger.config import get_settings
+    from triageledger.db import create_ro_engine
+
+    settings = get_settings()
+    ro_engine = create_ro_engine(settings.agent_ro_database_url)
+    server = build_read_only_mcp_server(ro_engine)
+    server.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()

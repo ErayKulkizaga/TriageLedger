@@ -1,0 +1,99 @@
+{
+  "celex_id": "32023R1113",
+  "regulation_name": "Regulation (EU) 2023/1113 (Transfer of Funds Regulation / Travel Rule)",
+  "jurisdiction": "EU",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2023/1113/oj",
+  "license": "CC BY 4.0 (EUR-Lex)",
+  "articles": [
+    {
+      "article_ref": "Art-1",
+      "title": "Subject matter",
+      "body_text": "This Regulation lays down rules on the information on payers and payees accompanying transfers of funds, in any currency, and on the information on originators and beneficiaries accompanying transfers of crypto-assets, for the purposes of preventing, detecting and investigating money laundering and terrorist financing."
+    },
+    {
+      "article_ref": "Art-4",
+      "title": "Information accompanying transfers of funds",
+      "body_text": "The payment service provider of the payer shall ensure that transfers of funds are accompanied by the name of the payer, the payer payment account number, and the payer address including country, official personal document number, customer identification number, or date and place of birth, together with the name of the payee and the payee payment account number. Before transferring funds, the PSP shall verify accuracy pursuant to Article 5."
+    },
+    {
+      "article_ref": "Art-5",
+      "title": "Transfers of funds within the Union",
+      "body_text": "By way of derogation from Article 4, where all payment service providers involved in the payment chain are established in the Union, transfers of funds shall be accompanied by at least the payment account number of both the payer and the payee, or the unique transaction identifier where there is no account."
+    },
+    {
+      "article_ref": "Art-6",
+      "title": "Transfers of funds to outside the Union",
+      "body_text": "In the case of a batch file transfer from a single payer where the payment service providers of the payees are established outside the Union, Article 4 shall not apply to the individual transfers bundled together therein, provided that the batch file contains the information referred to in Article 4 and individual transfers carry the payer payment account number."
+    },
+    {
+      "article_ref": "Art-7",
+      "title": "Detection of missing information on the payer or the payee",
+      "body_text": "The payment service provider of the payee shall implement effective procedures, including post-event monitoring or real-time monitoring where appropriate, to detect whether the messaging or payment settlement fields relating to the payer and the payee have been filled in using admissible characters or inputs and whether information required under Article 4 or Article 5 is missing."
+    },
+    {
+      "article_ref": "Art-8",
+      "title": "Transfers of funds with missing or incomplete information on the payer or the payee",
+      "body_text": "The payment service provider of the payee shall implement effective risk-based procedures for determining whether to execute, reject or suspend a transfer of funds lacking the required complete payer and payee information and for taking the appropriate follow-up action. Where a PSP repeatedly fails to provide required information, the payee PSP shall issue warnings, set deadlines, and consider restricting or terminating the business relationship."
+    },
+    {
+      "article_ref": "Art-9",
+      "title": "Assessment and reporting of suspicious transfers",
+      "body_text": "The payment service provider of the payee shall take into account missing or incomplete information on the payer or the payee as a factor when assessing whether a transfer of funds, or any related transaction, is suspicious and whether it is to be reported to the Financial Intelligence Unit (FIU) in accordance with Union AML rules."
+    },
+    {
+      "article_ref": "Art-10",
+      "title": "Retention of information on the payer and the payee with the transfer",
+      "body_text": "Intermediary payment service providers shall ensure that all the information received on the payer and the payee that accompanies a transfer of funds is retained with the transfer throughout the payment chain."
+    },
+    {
+      "article_ref": "Art-11",
+      "title": "Detection of missing information by intermediary payment service providers",
+      "body_text": "The intermediary payment service provider shall implement effective procedures to detect whether the fields relating to the information on the payer and the payee in the messaging or payment and settlement system used to effect the transfer of funds have been filled in using admissible characters or inputs."
+    },
+    {
+      "article_ref": "Art-12",
+      "title": "Transfers of funds with missing information at intermediary PSPs",
+      "body_text": "The intermediary payment service provider shall establish effective risk-based procedures for determining whether to execute, reject or suspend a transfer of funds lacking the required payer and payee information and for taking appropriate follow-up action under Article 11."
+    },
+    {
+      "article_ref": "Art-14",
+      "title": "Information accompanying transfers of crypto-assets",
+      "body_text": "The crypto-asset service provider of the originator shall ensure that transfers of crypto-assets are accompanied by the name of the originator, distributed ledger address, crypto-asset account number, official personal document or LEI, and the name and account number of the beneficiary."
+    },
+    {
+      "article_ref": "Art-16",
+      "title": "Detection of missing information on the originator or beneficiary in crypto transfers",
+      "body_text": "The crypto-asset service provider of the beneficiary shall implement effective procedures, including monitoring after or during transfers, to detect whether required originator and beneficiary travel-rule information under Article 14 is included and accurate."
+    },
+    {
+      "article_ref": "Art-17",
+      "title": "Transfers of crypto-assets with missing or incomplete information",
+      "body_text": "The crypto-asset service provider of the beneficiary shall implement effective risk-based procedures for determining whether to execute, reject, return or suspend a transfer of crypto-assets lacking complete originator or beneficiary information."
+    },
+    {
+      "article_ref": "Art-23",
+      "title": "Internal policies, procedures and controls for restrictive measures",
+      "body_text": "Payment service providers and crypto-asset service providers shall have in place internal policies, procedures and controls to ensure the implementation of Union and national restrictive measures (targeted financial sanctions) when performing transfers of funds and crypto-assets."
+    },
+    {
+      "article_ref": "Art-24",
+      "title": "Provision of information to competent authorities",
+      "body_text": "Payment service providers and crypto-asset service providers shall respond fully and without delay, including by means of a central contact point, to enquiries exclusively from the authorities responsible for preventing and combating money laundering or terrorist financing."
+    },
+    {
+      "article_ref": "Art-25",
+      "title": "Data protection for transfer of funds records",
+      "body_text": "Personal data obtained by payment service providers under this Regulation shall be processed only for the purposes of preventing money laundering and terrorist financing and shall not be further processed in a way incompatible with those purposes, subject to GDPR safeguards."
+    },
+    {
+      "article_ref": "Art-26",
+      "title": "Record retention period",
+      "body_text": "Information on the payer and the payee shall not be retained for longer than is strictly necessary. Payment service providers shall retain records of information referred to in Articles 4 to 7 for a period of five years, after which personal data shall be deleted unless national law requires an additional five-year retention for ongoing investigations."
+    },
+    {
+      "article_ref": "Art-28",
+      "title": "Administrative sanctions and measures for travel rule breaches",
+      "body_text": "Member States shall ensure that repeated or systematic failure to include required payer or payee information, failure to retain records under Article 26, or failure to implement risk-based procedures under Article 8 is subject to effective, proportionate and dissuasive administrative sanctions."
+    }
+  ]
+}

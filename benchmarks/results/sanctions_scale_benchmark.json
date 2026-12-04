@@ -1,0 +1,17 @@
+{
+  "benchmark": "triageledger_sanctions_10k_scale",
+  "watchlist_size": 10000,
+  "index_build_ms": 1013.53,
+  "brute_force_o_n": {
+    "p50_ms": 3367.457,
+    "p95_ms": 5954.204,
+    "recall": 1.0
+  },
+  "trigram_indexed": {
+    "p50_ms": 19.508,
+    "p95_ms": 120.806,
+    "recall": 1.0,
+    "benign_fpr": 0.0
+  },
+  "median_speedup_x": 172.62
+}

@@ -1,25 +1,64 @@
 {
   "benchmark": "triageledger_http_asgi_load",
   "concurrency": 20,
-  "total_requests": 400,
-  "elapsed_seconds": 1.8427,
-  "throughput_rps": 217.08,
+  "total_requests": 600,
+  "elapsed_seconds": 3.2536,
+  "throughput_rps": 184.41,
   "error_count": 0,
   "error_rate": 0.0,
   "status_counts": {
-    "200": 400
+    "200": 600
   },
   "latency_ms": {
-    "p50": 79.618,
-    "p95": 150.131,
-    "p99": 484.588,
-    "max": 560.147
+    "p50": 87.391,
+    "p95": 206.509,
+    "p99": 334.466,
+    "max": 349.565
+  },
+  "per_endpoint_latency_ms": {
+    "GET /healthz": {
+      "count": 100,
+      "p50_ms": 65.661,
+      "p95_ms": 155.659,
+      "p99_ms": 231.639
+    },
+    "GET /workbench/cases": {
+      "count": 100,
+      "p50_ms": 65.467,
+      "p95_ms": 155.473,
+      "p99_ms": 232.598
+    },
+    "POST /workbench/simulate-guardrail": {
+      "count": 100,
+      "p50_ms": 99.788,
+      "p95_ms": 213.399,
+      "p99_ms": 347.444
+    },
+    "POST /v1/compliance/screen": {
+      "count": 100,
+      "p50_ms": 99.475,
+      "p95_ms": 214.027,
+      "p99_ms": 346.785
+    },
+    "POST /v1/compliance/iso20022/pacs008": {
+      "count": 100,
+      "p50_ms": 102.199,
+      "p95_ms": 209.076,
+      "p99_ms": 334.466
+    },
+    "POST /v1/risk/score": {
+      "count": 100,
+      "p50_ms": 101.947,
+      "p95_ms": 208.159,
+      "p99_ms": 333.735
+    }
   },
   "endpoints_covered": [
     "GET /healthz",
     "GET /workbench/cases",
     "POST /workbench/simulate-guardrail",
     "POST /v1/compliance/screen",
-    "POST /v1/compliance/iso20022/pacs008"
+    "POST /v1/compliance/iso20022/pacs008",
+    "POST /v1/risk/score"
   ]
 }

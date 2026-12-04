@@ -1660,3 +1660,52 @@ async def simulate_workbench_compliance(
             "flags": sanitized.flags,
         },
     }
+
+
+@router.get("/db-alerts")
+async def list_live_db_alerts(request: Request, limit: int = 25) -> dict[str, Any]:
+    """Read live PostgreSQL `compliance_alerts` via `agent_ro`, falling back cleanly in sandbox."""
+    from sqlalchemy import text
+
+    ro_engine = getattr(request.app.state, "ro_engine", None)
+    if ro_engine is None:
+        return {"mode": "sandbox_memory", "db_connected": False, "alerts": []}
+
+    bounded = max(1, min(limit, 100))
+    try:
+        async with ro_engine.connect() as conn:
+            rows = (
+                (
+                    await conn.execute(
+                        text(
+                            "SELECT id, tx_ref, account_id, hold_id, risk_score, "
+                            "  routing_band, model_version, status, created_at "
+                            "FROM compliance_alerts "
+                            "ORDER BY risk_score DESC, id DESC LIMIT :limit"
+                        ),
+                        {"limit": bounded},
+                    )
+                )
+                .mappings()
+                .all()
+            )
+        return {
+            "mode": "postgresql_live",
+            "db_connected": True,
+            "alerts": [
+                {
+                    "id": int(r["id"]),
+                    "tx_ref": str(r["tx_ref"]),
+                    "account_id": int(r["account_id"]),
+                    "hold_id": int(r["hold_id"]) if r["hold_id"] is not None else None,
+                    "risk_score": float(r["risk_score"]),
+                    "routing_band": str(r["routing_band"]),
+                    "model_version": str(r["model_version"]),
+                    "status": str(r["status"]),
+                    "created_at": str(r["created_at"]),
+                }
+                for r in rows
+            ],
+        }
+    except Exception:
+        return {"mode": "sandbox_memory", "db_connected": False, "alerts": []}

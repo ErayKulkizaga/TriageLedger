@@ -6,10 +6,13 @@ from fastapi import APIRouter, Header, HTTPException, Request, status
 
 from triageledger.ledger.audit_chain import verify_audit_chain_pg
 from triageledger.ledger.holds import capture_hold, create_hold, void_hold
+from triageledger.ledger.hot_path import evaluate_and_route_transfer
 from triageledger.ledger.schemas import (
     AccountResponse,
     CreateAccountRequest,
     CreateHoldRequest,
+    EvaluatedTransferRequest,
+    EvaluatedTransferResponse,
     HoldResponse,
     ReconciliationResponse,
     ResolveHoldRequest,
@@ -57,6 +60,27 @@ async def post_transfer_endpoint(
 ) -> TransferResponse:
     try:
         return await post_transfer(request.app.state.rw_engine, payload, idempotency_key)
+    except LedgerError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/transfers/evaluate",
+    response_model=EvaluatedTransferResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def evaluate_transfer_endpoint(
+    payload: EvaluatedTransferRequest,
+    request: Request,
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=1, max_length=128),
+) -> EvaluatedTransferResponse:
+    """Real-time hot path: `<5 ms` ML + Sanctions scoring -> Post Transfer OR Auto-Hold + Alert."""
+    try:
+        return await evaluate_and_route_transfer(
+            request.app.state.rw_engine,
+            payload,
+            idempotency_key=idempotency_key,
+        )
     except LedgerError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 

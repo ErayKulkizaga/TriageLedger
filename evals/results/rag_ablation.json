@@ -1,5 +1,5 @@
 {
-  "corpus_chunks": 34,
+  "corpus_chunks": 64,
   "golden_queries": 60,
   "answerable_queries": 45,
   "unanswerable_queries": 15,
@@ -7,34 +7,34 @@
     {
       "mode": "lexical_only",
       "recall_at_5": 0.9778,
-      "mrr_at_10": 0.9667,
-      "citation_precision_top2": 0.6111,
-      "abstention_accuracy": 0.6,
-      "p95_latency_ms": 41.93
+      "mrr_at_10": 0.9778,
+      "citation_precision_top2": 0.5889,
+      "abstention_accuracy": 0.3333,
+      "p95_latency_ms": 19.09
     },
     {
       "mode": "dense_only",
       "recall_at_5": 1.0,
-      "mrr_at_10": 0.9611,
+      "mrr_at_10": 0.9822,
       "citation_precision_top2": 0.6,
       "abstention_accuracy": 0.4,
-      "p95_latency_ms": 67.15
+      "p95_latency_ms": 22.98
     },
     {
       "mode": "hybrid_rrf",
       "recall_at_5": 1.0,
-      "mrr_at_10": 0.9741,
-      "citation_precision_top2": 0.6333,
-      "abstention_accuracy": 0.4,
-      "p95_latency_ms": 66.88
+      "mrr_at_10": 0.9852,
+      "citation_precision_top2": 0.6111,
+      "abstention_accuracy": 0.1333,
+      "p95_latency_ms": 27.41
     },
     {
       "mode": "hybrid_rrf_rerank",
       "recall_at_5": 1.0,
-      "mrr_at_10": 0.9833,
-      "citation_precision_top2": 0.6222,
+      "mrr_at_10": 0.9852,
+      "citation_precision_top2": 0.6,
       "abstention_accuracy": 1.0,
-      "p95_latency_ms": 1675.41
+      "p95_latency_ms": 528.71
     }
   ]
 }

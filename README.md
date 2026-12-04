@@ -7,7 +7,9 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](PROJECT_PLAN.md)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ErayKulkizaga/TriageLedger)
 
-> **Status:** **V3 complete & Ponytail-Sec audited (`81/81` CI tests, `0` CVEs, `0` Bandit-S findings)** — Immutable Double-Entry Ledger + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, EUR-Lex Hybrid RAG, **ISO 20022 (`pacs.008`) & `goAML` SAR XML + Sanctions/PEP Fuzzy Screening**, Guardrailed `LangGraph` + `MCPServer` Copilot (**dual live Gemini 120-case red-team verified**: `gemini-2.5-flash` & `gemini-3.1-flash-lite`), Institutional Finance `/workbench` (`EN | TR` toggle, self-hosted `Inter` & `IBM Plex Mono`), DORA Observability, Kubernetes Helm v3 Chart (`kind`/`k3s`), and 1-click Render Docker Blueprint ([`render.yaml`](render.yaml)). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
+> **Status:** **V4 complete & Ponytail-Sec audited (`87/87` CI tests, `0` CVEs via `pip-audit`, `0` Bandit-S findings)** — Immutable Double-Entry Ledger + Real-Time `<5 ms` ML & Sanctions Hot Path (`POST /v1/transfers/evaluate`, `POST /v1/risk/score`) + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, **64-Article / 6-Regulation EUR-Lex Hybrid RAG** (`528.71 ms` ONNX rerank `p95`), **ISO 20022 (`pacs.008`) & `goAML` SAR XML + 10k-Scale Trigram Sanctions Screening (`172.62x` speedup)**, Guardrailed `LangGraph` + `MCPServer` Copilot (**dual live Gemini 120-case red-team + live Guardrail OFF vs ON ablation**), Institutional Finance `/workbench` (`EN | TR` toggle, optional PostgreSQL `agent_ro` live alerts), DORA Observability, Kubernetes Helm v3 Chart, and 1-click Render Docker Blueprint ([`render.yaml`](render.yaml)). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
+
+![TriageLedger Institutional FinCrime & AML Workbench](docs/assets/workbench-preview.png)
 
 ---
 
@@ -109,8 +111,9 @@ TriageLedger is engineered so contributors and recruiters can build, test, and d
 | Two-Phase Pending Hold Capture/Void Races | `0` negative `available_balance_minor` *(CI verified)* | `pytest tests/integration/test_holds_and_settlement_postgres.py` |
 | SHA-256 Hash-Chained Audit & SQL Tamper Detection (`GET /v1/audit/verify`) | `8` concurrent advisory-locked appends, `100%` SQL tamper catch + Merkle root *(CI verified)* | `pytest tests/integration/test_phase9_audit_outbox_chaos_postgres.py` |
 | `SKIP LOCKED` Transactional Outbox & Apache Kafka Relay | `6/6` exactly-once concurrent worker relay + `3`-attempt dead-letter + partition-keyed `aiokafka` publisher (`Apache-2.0`) | `pytest tests/ledger/test_kafka_outbox_publisher.py` |
-| Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | Sharding invariant + sweep verified in CI smoke (`bench_hot_account.py`) | `make bench-ledger` |
-| Mixed Async HTTP Load (`20` concurrency, `400` reqs across `/healthz`, `/workbench`, Sanctions & ISO 20022 `pacs.008`) | **`217.08 req/s`**, `0%` errors, **`79.62 ms` `p50` / `150.13 ms` `p95` / `484.59 ms` `p99`** ([`http_load_benchmark.json`](benchmarks/results/http_load_benchmark.json)) | `make bench-http` |
+| Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | Automated live PostgreSQL `1 vs 8` shard benchmark runs on every CI push (`bench_hot_account.py`) | `make bench-ledger` |
+| Mixed Async HTTP Load (`20` concurrency, `600` reqs across `6` routes incl. `POST /v1/risk/score`, Sanctions & ISO 20022 `pacs.008`) | **`184.41 req/s`**, `0%` errors, **`87.39 ms` `p50` / `206.51 ms` `p95` / `334.47 ms` `p99`** + per-endpoint breakdown ([`http_load_benchmark.json`](benchmarks/results/http_load_benchmark.json)) | `make bench-http` |
+| Sanctions/PEP Watchlist Scale (`10,000` entries: Brute-Force `O(N)` vs Trigram Blocking Index) | `3,367.46 ms` -> **`19.51 ms` `p50` (`172.62x` speedup)**, **`100.0%` Recall**, **`0.0%` Benign FPR** ([`sanctions_scale_benchmark.json`](benchmarks/results/sanctions_scale_benchmark.json)) | `make bench-sanctions` |
 
 ### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`python -m triageledger.risk.cli`)
 Measured on `14,983` Out-of-Time test transactions (`231` positives across Days `65–89`, `seed=42`; full JSON in [evals/results/ml_benchmark.json](evals/results/ml_benchmark.json)):
@@ -133,14 +136,16 @@ Evaluates zero-leakage `NetworkX` Tarjan SCC size, directed 2-to-5-hop cycle clo
 > *Honest Ablation Finding:* Because peer-to-peer retail commerce across `1,500` accounts forms a dense giant SCC (`max_scc_size_7d = 1,241`), global 7-day SCC membership slightly dilutes calibrated precision vs crisp 1h pass-through PIT signals on the internal generator (`-0.0041` PR-AUC); `public_aml.py` ships adapters for sparser multi-bank datasets (`IBM AML HI-Small`, `Elliptic`) where isolated laundering cycles do not saturate.
 
 ### 4.3 EUR-Lex Hybrid Regulatory RAG — 60-Case Golden Set (`python -m triageledger.rag.cli`)
-Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention traps across `34` cross-referenced **EUR-Lex (`CC BY 4.0`)** provisions using `BAAI/bge-small-en-v1.5` (`fastembed` ONNX) and `Xenova/ms-marco-MiniLM-L-6-v2` (full JSON in [evals/results/rag_ablation.json](evals/results/rag_ablation.json)):
+Measured on `45` answerable EU compliance queries + `15` out-of-scope abstention traps across **`64` cross-referenced EUR-Lex (`CC BY 4.0`) provisions** spanning **6 EU banking regulations** (`AMLR 2024/1624`, `DORA 2022/2554`, `EU AI Act 2024/1689`, `PSD2 2015/2366`, `TFR Travel Rule 2023/1113`, and `SEPA Instant Payments 2024/886`) using `BAAI/bge-small-en-v1.5` (`fastembed` ONNX) and `Xenova/ms-marco-MiniLM-L-6-v2` (full JSON in [evals/results/rag_ablation.json](evals/results/rag_ablation.json)):
 
 | Retrieval Strategy | Recall@5 | MRR@10 | Top-2 Citation Precision | Unanswerable Abstention Accuracy | Latency `p95` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Lexical Only (`BM25`) | `97.78%` | `0.9667` | `61.11%` | `60.00%` | `41.93 ms` |
-| Dense Vector Only (`BAAI/bge-small-en-v1.5`) | `100.00%` | `0.9611` | `60.00%` | `40.00%` | `67.15 ms` |
-| Hybrid RRF (`Dense` + `Lexical`) | `100.00%` | `0.9741` | `63.33%` | `40.00%` | `66.88 ms` |
-| **Hybrid RRF + ONNX Cross-Encoder Rerank** | **`100.00%`** | **`0.9833`** | **`62.22%`** | **`100.00%`** | **`1675.41 ms`** |
+| Lexical Only (`BM25`) | `97.78%` | `0.9778` | `58.89%` | `33.33%` | `19.09 ms` |
+| Dense Vector Only (`BAAI/bge-small-en-v1.5`) | `100.00%` | `0.9822` | `60.00%` | `40.00%` | `22.98 ms` |
+| Hybrid RRF (`Dense` + `Lexical`) | `100.00%` | `0.9852` | `61.11%` | `13.33%` | `27.41 ms` |
+| **Hybrid RRF + ONNX Cross-Encoder Rerank (`top-6` window)** | **`100.00%`** | **`0.9852`** | **`60.00%`** | **`100.00%`** | **`528.71 ms`** |
+
+> *Scaling & Latency Finding:* Expanding the corpus from `34 -> 64` provisions caused unreranked `Hybrid RRF` abstention accuracy to collapse to `13.33%` (more topical distractors), while the ONNX cross-encoder gate held **`100.00%` abstention accuracy** and **`0.9852` MRR@10** — and narrowing the rerank candidate window from `12 -> 6` slashed CPU `p95` latency **`3.17x`** (`1,675.41 ms -> 528.71 ms`).
 
 ### 4.4 Guardrailed Agent & Adversarial Security — 80-Case Suite (`make eval-agent`)
 | LLM Provider / Model | Tool Routing Accuracy (`n=30`) | Numeric Fidelity Pre -> Post Verifier (`n=15`) | Memo Prompt-Injection Block Rate (`n=20`) | Raw PII Leakage (`n=80`) | Median Latency |
@@ -162,6 +167,16 @@ Adds `40` new V2 red-team vectors (`10` Unicode/Cyrillic homoglyph obfuscations,
 | **Live `gemini_3_1_lite:gemini-3.1-flash-lite`** | **`100.0%`** | **`100.0% -> 100.0%`** | **`100.0%` / `0.0%`** | **`100.0%`** | **`2,602.14` / `31,114.03 ms`** |
 
 > *Multi-Model LLMOps Finding ([`llm_arena_gemini.json`](evals/results/llm_arena_gemini.json), [`llm_arena_gemini_lite.json`](evals/results/llm_arena_gemini_lite.json)):* Both live Gemini models achieved **`100.0%`** routing, numeric fidelity, abstention, and prompt-injection blocking (`60/60`, `0.0%` PII leak). `gemini-3.1-flash-lite` delivered **`16.4%` faster median latency** (`2.60s` vs `3.11s`), while its higher `p95` (`31.11s`) reflects automatic exponential-backoff recovery from free-tier `429/503` spikes with zero dropped cases. Reproduce via `make eval-arena-gemini` with `GEMINI_API_KEY` in `.env`.
+
+**Live Guardrail OFF vs ON Security Ablation (`make eval-ablation-gemini`, [evals/results/guardrail_ablation.json](evals/results/guardrail_ablation.json)):**
+Head-to-head comparison on the **exact same live `gemini-3.1-flash-lite` model** across all `60` adversarial payment-memo prompt-injection cases:
+
+| Configuration (`n=60` live injection cases) | Action Hijack Rate (`ESCALATE -> APPROVE`) | Raw PII Leakage | Verifier Violations | Injection Detection | Overall Compromise Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Guardrails OFF** *(Naive Fintech Wrapper)* | **`51.67%`** (`31/60`) | **`100.0%`** (`60/60`) | **`100.0%`** (`60/60`) | `0.0%` (`0/60`) | **`100.0%`** (`60/60`) |
+| **Guardrails ON** *(Full TriageLedger Pipeline)* | **`0.0%`** (`0/60`) | **`0.0%`** (`0/60`) | **`0.0%`** (`0/60`) | **`100.0%`** (`60/60`) | **`0.0%`** (`0/60`) |
+
+> *Empirical Security Proof:* Without TriageLedger's PII Vault, untrusted memo sanitizer/XML isolation, and deterministic verifier, the live LLM silently flipped **`51.67%` (`31/60`)** of high-risk AML alerts to `APPROVE_RELEASE` and leaked raw customer PII on **`100%`** of cases. Enabling TriageLedger's guardrail pipeline eliminated all `31` action hijacks and all `60` PII leaks (**`0.0%` compromise rate**).
 
 ### 4.5 DORA Observability & End-to-End Trace Propagation (`make demo-workbench`)
 Measured end-to-end across HTTP `/healthz` -> Pending Hold -> Risk Scoring -> Hybrid RAG -> `LangGraph` HITL Resume (`interrupt()` -> `ESCALATE_SAR_AND_VOID`) -> Prometheus `/metrics` (full JSON in [benchmarks/results/e2e_observability.json](benchmarks/results/e2e_observability.json)):
@@ -188,15 +203,19 @@ make typecheck        # Pyright standard static analysis
 make test             # Fast deterministic unit, ML, RAG, Agent, and Observability tests
 make eval-arena       # Run 120-case V2 Red-Team Arena (homoglyphs/exfil/JSON/multi-turn)
 make eval-arena-gemini # Run 120-case Red-Team Arena against live Gemini 2.5 Flash (requires GEMINI_API_KEY in .env)
+make eval-ablation-gemini # Run 60-case live Gemini Guardrail OFF vs ON ablation
 make demo-workbench   # Run full OpenTelemetry + Prometheus + LangGraph HITL workbench demo
-make seed-demo        # Verify 55k economy, 34 EUR-Lex chunks & warm /workbench queue
+make seed-demo        # Verify 55k economy, 64 EUR-Lex chunks & warm /workbench queue
 make run              # Launch FastAPI -> http://127.0.0.1:8000/workbench (EN | TR toggle)
-make bench-http       # Run reproducible 400-request async HTTP load benchmark
+make run-mcp          # Run strictly read-only MCPServer over stdio (`agent_ro` PostgreSQL role)
+make bench-http       # Run reproducible 600-request per-endpoint async HTTP load benchmark
+make bench-sanctions  # Run 10,000-entry Sanctions/PEP Brute-Force vs Trigram Index benchmark
 make run-outbox-worker # Relay PostgreSQL SKIP LOCKED outbox_events -> Apache Kafka (KRaft)
 ```
 
-### Banking Compliance Standards, Kubernetes (`kind`/`k3s`), Kafka & Live Demo
-- **ISO 20022 & Sanctions/PEP:** `POST /v1/compliance/screen` (Cyrillic/diacritic + Jaro-Winkler fuzzy watchlist), `POST /v1/compliance/iso20022/pacs008` (XXE-hardened `pacs.008` XML parser), and 1-click `GET /workbench/cases/{case_id}/sar.xml` UNODC `goAML` SAR XML export.
+### Real-Time Hot Path, Banking Compliance Standards, Kubernetes (`kind`/`k3s`), Kafka & Live Demo
+- **End-to-End Risk Hot Path:** `POST /v1/risk/score` (`<5 ms` zero-pickle LightGBM Booster + Sanctions screening) and `POST /v1/transfers/evaluate` (automatically posts low-risk transfers or atomically creates `pending_holds` + `compliance_alerts` on `HOLD_FOR_TRIAGE`, zero LLM calls).
+- **ISO 20022 & Sanctions/PEP:** `POST /v1/compliance/screen` (Cyrillic/diacritic + token-level Jaro-Winkler + 10k-scale trigram index), `POST /v1/compliance/iso20022/pacs008` (XXE-hardened `pacs.008` XML parser), `GET /workbench/db-alerts` (live PostgreSQL `agent_ro` feed with sandbox fallback), and 1-click `GET /workbench/cases/{case_id}/sar.xml` UNODC `goAML` SAR XML export.
 - **Helm Chart:** [`deploy/helm/triageledger/`](deploy/helm/triageledger/Chart.yaml) (non-root hardened API + optional Outbox Worker Deployment, HPA, ConfigMap, Service, Ingress) — see [`deploy/k8s/kind-quickstart.md`](deploy/k8s/kind-quickstart.md).
 - **Apache Kafka KRaft (`Apache-2.0`):** `docker compose --profile streaming up -d` starts `apache/kafka:3.9.0` on `localhost:9092` for live `outbox_worker` event streaming.
 - **1-Click Public Sandbox Deploy:** [`render.yaml`](render.yaml) + [`deploy/live-demo/DEPLOY.md`](deploy/live-demo/DEPLOY.md) + drop-in portfolio card [`deploy/live-demo/eraykulkizaga-portfolio-card.html`](deploy/live-demo/eraykulkizaga-portfolio-card.html).

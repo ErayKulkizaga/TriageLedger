@@ -8,13 +8,16 @@ from triageledger.rag.retriever import InMemoryHybridRetriever, rrf_fuse
 
 def test_eu_corpus_loads_and_extracts_cross_references() -> None:
     chunks = load_eu_corpus()
-    assert len(chunks) == 34
+    assert len(chunks) == 64
     by_uid = {c.chunk_uid: c for c in chunks}
 
     assert "32024R1689:Annex-III-5b" in by_uid["32024R1689:Art-6"].referenced_articles
     assert "32015L2366:Art-98" in by_uid["32015L2366:Art-97"].referenced_articles
     assert "32024R1624:Art-71" in by_uid["32024R1624:Art-69"].referenced_articles
     assert "32022R2554:Art-19" in by_uid["32022R2554:Art-18"].referenced_articles
+    assert "32023R1113:Art-5" in by_uid["32023R1113:Art-4"].referenced_articles
+    assert "32024R0886:Art-5c" in by_uid
+    assert "32024R0886:Art-5d" in by_uid
 
 
 def test_rrf_fusion_and_abstention_gate() -> None:

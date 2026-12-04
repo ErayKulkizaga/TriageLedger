@@ -1,0 +1,69 @@
+{
+  "celex_id": "32024R0886",
+  "regulation_name": "Regulation (EU) 2024/886 (SEPA Instant Payments Regulation)",
+  "jurisdiction": "EU",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2024/886/oj",
+  "license": "CC BY 4.0 (EUR-Lex)",
+  "articles": [
+    {
+      "article_ref": "Art-5a",
+      "title": "Instant credit transfer transactions in euro",
+      "body_text": "Payment service providers that offer their payment service users a payment service of sending and receiving credit transfers shall offer all their PSUs a payment service of sending and receiving instant credit transfers in euro available 24 hours a day and on any calendar day."
+    },
+    {
+      "article_ref": "Art-5a-4",
+      "title": "Ten-second execution and confirmation time limit",
+      "body_text": "Immediately after the time of receipt of a payment order for an instant credit transfer, the payer PSP shall verify whether all conditions necessary for processing are met and make the amount available on the payee payment account within 10 seconds, confirming completion or rejection to the payer without delay."
+    },
+    {
+      "article_ref": "Art-5a-6",
+      "title": "User-configurable maximum instant transfer limits",
+      "body_text": "PSPs shall offer their PSUs the possibility to set a maximum amount, either on a per-day or per-transaction basis, that can be transferred by means of instant credit transfer, and allow PSUs to modify that maximum amount easily at any time prior to initiating an instant credit transfer."
+    },
+    {
+      "article_ref": "Art-5b",
+      "title": "Charges in respect of instant credit transfers",
+      "body_text": "Charges applied by a PSP to payers and payees in respect of sending and receiving instant credit transfers shall not be higher than the charges applied by that PSP in respect of sending and receiving other credit transfers of a corresponding type."
+    },
+    {
+      "article_ref": "Art-5c",
+      "title": "Verification of Payee (VoP / IBAN-Name matching)",
+      "body_text": "A payer PSP shall offer the payer a service ensuring verification of the payee to whom the payer intends to send a credit transfer, free of charge, immediately after the payer provides the payee payment account identifier (IBAN) and name, and before the payer authorizes the transfer. Where the name and IBAN match closely, the PSP shall indicate the exact name of the payee; where they do not match, the PSP shall notify the payer of potential fraud or misdirection risk."
+    },
+    {
+      "article_ref": "Art-5c-3",
+      "title": "Verification of Payee for legal entities via LEI or tax identifier",
+      "body_text": "Where the payee is a legal person and the payer provides an unambiguous identifier such as a Legal Entity Identifier (LEI), VAT number, or fiscal code alongside the IBAN, the payee PSP shall verify alignment between the identifier and the payment account."
+    },
+    {
+      "article_ref": "Art-5c-8",
+      "title": "Liability for failure to provide Verification of Payee",
+      "body_text": "A payer PSP shall not be held liable for executing a credit transfer to an unintended payee where it fulfilled its Verification of Payee obligations under Article 5c; conversely, if the PSP failed to provide the VoP service and this resulted in a defective execution, the payer PSP shall refund the payer the full amount of the transfer without delay."
+    },
+    {
+      "article_ref": "Art-5d",
+      "title": "Screening of PSUs with regard to Union targeted financial restrictive measures",
+      "body_text": "PSPs offering instant credit transfers shall verify whether any of their PSUs are persons or entities subject to targeted financial restrictive measures (EU sanctions) immediately after the entry into force of any new or amended restrictive measure, and at least once every calendar day. During execution of an instant credit transfer, the payer PSP and payee PSP shall not perform transaction-by-transaction sanctions screening in addition to the daily client-base verification under this Article."
+    },
+    {
+      "article_ref": "Art-5d-3",
+      "title": "Non-execution and freezing upon sanctions match",
+      "body_text": "Where daily client-base screening under Article 5d identifies a PSU subject to targeted financial restrictive measures, the PSP shall immediately freeze funds and prevent initiation or receipt of instant credit transfers without tipping off the designated person."
+    },
+    {
+      "article_ref": "Art-5d-4",
+      "title": "Penalties and supervisory oversight for sanctions screening compliance",
+      "body_text": "Competent authorities shall monitor PSP compliance with daily sanctions screening under Article 5d and impose administrative penalties of at least 10 percent of total annual net turnover for legal persons in cases of systematic non-compliance."
+    },
+    {
+      "article_ref": "Art-11-1a",
+      "title": "Reporting of instant payment fraud rates and charges",
+      "body_text": "PSPs shall report annually to their competent authorities on the level of charges for credit transfers and instant credit transfers, as well as the share of rejected instant credit transfers due to the application of targeted financial restrictive measures."
+    },
+    {
+      "article_ref": "Art-2-SFD",
+      "title": "Access of payment institutions and e-money institutions to designated payment systems",
+      "body_text": "Amendments to the Settlement Finality Directive enable payment institutions and electronic money institutions to participate directly in designated payment systems subject to safeguarding, liquidity risk controls, and operational resilience requirements."
+    }
+  ]
+}

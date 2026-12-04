@@ -70,3 +70,9 @@ jobs:
         env:
           RUN_DB_INTEGRATION_TESTS: "1"
         run: pytest -v -m "not slow_llm"
+      - name: Run live PostgreSQL hot-account sharding benchmark (1 vs 8 shards)
+        run: python benchmarks/bench_hot_account.py
+      - name: Run dependency CVE audit (pip-audit)
+        run: |
+          pip install --quiet pip-audit
+          pip-audit --desc on
