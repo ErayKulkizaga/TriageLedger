@@ -11,7 +11,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN addgroup --gid 10001 appuser && \
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libgomp1 && \
+    rm -rf /var/lib/apt/lists/* && \
+    addgroup --gid 10001 appuser && \
     adduser --uid 10001 --gid 10001 --disabled-password --gecos "" appuser
 
 COPY pyproject.toml README.md LICENSE ./

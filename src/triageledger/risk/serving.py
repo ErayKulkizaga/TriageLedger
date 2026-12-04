@@ -13,11 +13,13 @@ import math
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
-import lightgbm as lgb
 import numpy as np
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    import lightgbm as lgb
 
 from triageledger.compliance.sanctions import screen_counterparty
 from triageledger.data.features import FEATURE_COLUMNS
@@ -128,6 +130,8 @@ class RealTimeRiskScorer:
             hold_threshold=0.15,
         )
         if booster_path.exists() and meta_path.exists():
+            import lightgbm as lgb
+
             raw_meta = json.loads(meta_path.read_text(encoding="utf-8"))
             self._booster = lgb.Booster(model_file=str(booster_path))
             self._meta = _PlattMeta(
