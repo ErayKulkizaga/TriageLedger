@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     RATE_LIMIT_READ_PER_MIN=60 \
     RATE_LIMIT_WRITE_PER_MIN=15 \
     MAX_REQUEST_BODY_BYTES=65536 \
-    CORS_ALLOW_ORIGINS="https://www.eraykulkizaga.com,https://eraykulkizaga.com"
+    CORS_ALLOW_ORIGINS="https://www.eraykulkizaga.com,https://eraykulkizaga.com,https://triageledger.eraykulkizaga.com"
 
 WORKDIR /app
 

@@ -20,4 +20,4 @@ services:
       - key: MAX_REQUEST_BODY_BYTES
         value: "65536"
       - key: CORS_ALLOW_ORIGINS
-        value: "https://www.eraykulkizaga.com,https://eraykulkizaga.com"
+        value: "https://www.eraykulkizaga.com,https://eraykulkizaga.com,https://triageledger.eraykulkizaga.com"
