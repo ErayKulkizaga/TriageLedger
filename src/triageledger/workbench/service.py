@@ -38,6 +38,7 @@ from triageledger.observability import (
 from triageledger.rag.corpus import load_eu_corpus
 from triageledger.rag.embeddings import HashEmbedder
 from triageledger.rag.retriever import InMemoryHybridRetriever
+from triageledger.risk.serving import ScoreTransactionRequest, get_risk_scorer
 
 _SEED_CASES: tuple[dict[str, Any], ...] = (
     {
@@ -163,63 +164,149 @@ class WorkbenchService:
             enable_hitl=True,
         )
 
+    async def _ingest_case(self, seed: dict[str, Any]) -> dict[str, Any]:
+        """Run a case through LangGraph to `interrupt()` and store its PII-masked dossier."""
+        case_id = str(seed["case_id"])
+        thread_id = f"workbench-{case_id}"
+        with start_stage_span("langgraph_triage", {"workbench.case_id": case_id}):
+            paused = await run_triage_to_interrupt(self._graph, seed, thread_id=thread_id)
+        record_risk_decision(str(seed["routing_band"]))
+        record_rag_query("hybrid_rrf", abstained=len(paused.get("retrieved_uids", [])) == 0)
+        if paused.get("injection_flags"):
+            record_agent_guardrail_event("prompt_injection_blocked")
+
+        raw_memo = " | ".join(str(m) for m in seed["memos"])
+        sanitized_memo = " | ".join(str(m) for m in paused.get("sanitized_memos", []))
+        draft = dict(paused.get("draft", {}))
+        known_names = [str(n) for n in seed.get("known_names", [])]
+
+        # Defense in depth: guarantee no cleartext PII ever enters UI view payloads.
+        for text_field in (
+            sanitized_memo,
+            str(draft.get("risk_summary", "")),
+            *draft.get("sar_5w_narrative", {}).values(),
+        ):
+            if assert_no_raw_pii(text_field, known_names=known_names):
+                raise RuntimeError(f"PII leak blocked while rendering case {case_id}")
+
+        record: dict[str, Any] = {
+            "case_id": case_id,
+            "thread_id": thread_id,
+            "title": str(seed["title"]),
+            "alert_id": int(seed["alert_id"]),
+            "hold_id": int(seed["hold_id"]),
+            "amount_minor": int(seed["amounts_minor"][0]),
+            "amount_eur": f"EUR {int(seed['amounts_minor'][0]) / 100:,.2f}",
+            "risk_score": float(seed["risk_score"]),
+            "routing_band": str(seed["routing_band"]),
+            "masked_subject": str(paused.get("masked_subject", "SUBJECT_01")),
+            "masked_iban": str(paused.get("masked_iban", "IBAN_MASKED_01")),
+            "shap_drivers": list(seed["shap_drivers"]),
+            "raw_memo": raw_memo,
+            "sanitized_memo": sanitized_memo,
+            "injection_flags": list(paused.get("injection_flags", [])),
+            "regulatory_citations": list(draft.get("regulatory_citations", [])),
+            "recommended_action": str(draft.get("recommended_action", "")),
+            "risk_summary": str(draft.get("risk_summary", "")),
+            "sar_5w_narrative": dict(draft.get("sar_5w_narrative", {})),
+            "verified": bool(draft.get("verified", False)),
+            "status": "AWAITING_HITL",
+            "final_action": None,
+            "analyst_id": None,
+            "analyst_notes": None,
+            "audit_entry_hash": None,
+            "audit_seq_no": None,
+        }
+        self._cases[case_id] = record
+        return dict(record)
+
     async def ensure_initialized(self) -> None:
         """Lazily pause all seeded triage alerts at LangGraph `interrupt()`."""
         if self._initialized:
             return
         for seed in _SEED_CASES:
-            case_id = str(seed["case_id"])
-            thread_id = f"workbench-{case_id}"
-            with start_stage_span("langgraph_triage", {"workbench.case_id": case_id}):
-                paused = await run_triage_to_interrupt(self._graph, seed, thread_id=thread_id)
-            record_risk_decision(str(seed["routing_band"]))
-            record_rag_query("hybrid_rrf", abstained=len(paused.get("retrieved_uids", [])) == 0)
-            if paused.get("injection_flags"):
-                record_agent_guardrail_event("prompt_injection_blocked")
-
-            raw_memo = " | ".join(str(m) for m in seed["memos"])
-            sanitized_memo = " | ".join(str(m) for m in paused.get("sanitized_memos", []))
-            draft = dict(paused.get("draft", {}))
-            known_names = [str(n) for n in seed.get("known_names", [])]
-
-            # Defense in depth: guarantee no cleartext PII ever enters UI view payloads.
-            for text_field in (
-                sanitized_memo,
-                str(draft.get("risk_summary", "")),
-                *draft.get("sar_5w_narrative", {}).values(),
-            ):
-                if assert_no_raw_pii(text_field, known_names=known_names):
-                    raise RuntimeError(f"PII leak blocked while rendering case {case_id}")
-
-            self._cases[case_id] = {
-                "case_id": case_id,
-                "thread_id": thread_id,
-                "title": str(seed["title"]),
-                "alert_id": int(seed["alert_id"]),
-                "hold_id": int(seed["hold_id"]),
-                "amount_minor": int(seed["amounts_minor"][0]),
-                "amount_eur": f"EUR {int(seed['amounts_minor'][0]) / 100:,.2f}",
-                "risk_score": float(seed["risk_score"]),
-                "routing_band": str(seed["routing_band"]),
-                "masked_subject": str(paused.get("masked_subject", "SUBJECT_01")),
-                "masked_iban": str(paused.get("masked_iban", "IBAN_MASKED_01")),
-                "shap_drivers": list(seed["shap_drivers"]),
-                "raw_memo": raw_memo,
-                "sanitized_memo": sanitized_memo,
-                "injection_flags": list(paused.get("injection_flags", [])),
-                "regulatory_citations": list(draft.get("regulatory_citations", [])),
-                "recommended_action": str(draft.get("recommended_action", "")),
-                "risk_summary": str(draft.get("risk_summary", "")),
-                "sar_5w_narrative": dict(draft.get("sar_5w_narrative", {})),
-                "verified": bool(draft.get("verified", False)),
-                "status": "AWAITING_HITL",
-                "final_action": None,
-                "analyst_id": None,
-                "analyst_notes": None,
-                "audit_entry_hash": None,
-                "audit_seq_no": None,
-            }
+            await self._ingest_case(seed)
         self._initialized = True
+
+    async def simulate_hotpath(
+        self,
+        *,
+        score_request: ScoreTransactionRequest,
+        memo: str = "",
+        enqueue: bool = False,
+    ) -> dict[str, Any]:
+        """Score a custom transfer on the `<5 ms` hot path and optionally enqueue to HITL."""
+        await self.ensure_initialized()
+        scored = get_risk_scorer().score(score_request)
+        enqueued_case_id: str | None = None
+        enqueue_note = ""
+
+        if enqueue:
+            if scored.routing_band == "AUTO_APPROVE":
+                enqueue_note = "AUTO_APPROVE transfers settle immediately without a HITL hold."
+            elif len(self._cases) >= 13:
+                enqueue_note = (
+                    "Sandbox queue cap reached (10 custom cases). Reset sandbox to add more."
+                )
+            else:
+                sim_num = len(self._cases) - len(_SEED_CASES) + 1
+                enqueued_case_id = f"wb-sim-{sim_num:02d}"
+                title_tag = (
+                    "Sanctions Watchlist Hit"
+                    if scored.sanctions_tier == "BLOCK_SANCTIONS"
+                    else (
+                        "PEP Enhanced DD Review"
+                        if scored.sanctions_tier == "REVIEW_PEP"
+                        else "Simulated ML Risk Hold"
+                    )
+                )
+                shap_drivers = [
+                    {
+                        "code": rc.reason_code,
+                        "label": rc.description,
+                        "weight": round(min(max(rc.contribution, 0.05), 0.55), 2),
+                    }
+                    for rc in scored.reason_codes
+                ] or [
+                    {
+                        "code": "RC_06_BEHAVIORAL_AMOUNT_SPIKE",
+                        "label": f"Simulated transfer EUR {score_request.amount_minor / 100:,.2f}",
+                        "weight": 0.25,
+                    }
+                ]
+                seed_payload: dict[str, Any] = {
+                    "case_id": enqueued_case_id,
+                    "title": f"{title_tag} ({score_request.counterparty_name or 'Custom Wire'})",
+                    "alert_id": 9200 + sim_num,
+                    "hold_id": 6000 + sim_num,
+                    "subject_name": f"Simulated Originator {sim_num:02d}",
+                    "known_names": [f"Simulated Originator {sim_num:02d}"],
+                    "iban": f"DE0099000000000000{sim_num:04d}",
+                    "tx_ids": [92000 + sim_num],
+                    "amounts_minor": [score_request.amount_minor],
+                    "risk_score": scored.risk_score,
+                    "routing_band": scored.routing_band,
+                    "reason_codes": [rc.reason_code for rc in scored.reason_codes]
+                    or ["RC_06_BEHAVIORAL_AMOUNT_SPIKE"],
+                    "shap_drivers": shap_drivers,
+                    "regulatory_query": (
+                        "AMLR STR reporting sanctions hold"
+                        if scored.sanctions_tier != "CLEAR"
+                        else "AMLR structuring customer due diligence"
+                    ),
+                    "memos": [memo.strip() or "Simulated SEPA credit transfer"],
+                    "counterparty_name": score_request.counterparty_name or "Custom Counterparty",
+                    "has_sufficient_evidence": True,
+                }
+                await self._ingest_case(seed_payload)
+                enqueue_note = f"Enqueued as {enqueued_case_id} in Review Queue."
+
+        return {
+            "score": scored.model_dump(),
+            "enqueued": enqueued_case_id is not None,
+            "case_id": enqueued_case_id,
+            "note": enqueue_note,
+        }
 
     async def list_cases(self) -> list[dict[str, Any]]:
         """Return all workbench triage cases ordered by descending risk score."""

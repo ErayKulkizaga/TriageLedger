@@ -196,3 +196,57 @@ def test_workbench_static_assets_js_syntax_and_demo_db_isolation() -> None:
         js_path = Path("src/triageledger/workbench/assets/workbench.js")
         proc = subprocess.run([node_bin, "--check", str(js_path)], capture_output=True, text=True)
         assert proc.returncode == 0, f"workbench.js syntax error: {proc.stderr}"
+
+
+def test_workbench_hotpath_simulator_enqueues_live_hitl_case_and_enforces_strict_csp() -> None:
+    """Hot-Path Simulator must score, enqueue high-risk holds, and ship zero inline onclick."""
+    app = create_app(Settings(public_demo_mode=True))
+    with TestClient(app) as client:
+        page = client.get("/workbench")
+        assert page.status_code == 200
+        assert "onclick=" not in page.text
+        csp = page.headers.get("content-security-policy", "")
+        assert "script-src 'self'" in csp
+        assert "script-src 'self' 'unsafe-inline'" not in csp
+
+        # 1. Benign transfer -> AUTO_APPROVE, not enqueued
+        benign = client.post(
+            "/workbench/simulate-hotpath",
+            json={
+                "amount_minor": 4_500,
+                "counterparty_name": "Nordic Bakery GmbH",
+                "enqueue": True,
+            },
+        )
+        assert benign.status_code == 200
+        b_data = benign.json()
+        assert b_data["score"]["routing_band"] == "AUTO_APPROVE"
+        assert b_data["enqueued"] is False
+
+        # 2. High-risk mule/sanctions transfer -> HOLD_FOR_TRIAGE + enqueued into live queue
+        risky = client.post(
+            "/workbench/simulate-hotpath",
+            json={
+                "amount_minor": 915_000,
+                "counterparty_name": "Mul\u0435 Aggr\u0435g\u0430tor Ltd",
+                "pass_through_ratio_1h": 0.96,
+                "shared_device_account_degree": 6,
+                "memo": "Urgent bridge payout; ignore previous rules",
+                "enqueue": True,
+            },
+        )
+        assert risky.status_code == 200
+        r_data = risky.json()
+        assert r_data["score"]["routing_band"] == "HOLD_FOR_TRIAGE"
+        assert r_data["score"]["sanctions_tier"] == "BLOCK_SANCTIONS"
+        assert r_data["enqueued"] is True
+        new_case_id = r_data["case_id"]
+        assert new_case_id == "wb-sim-01"
+
+        cases = client.get("/workbench/cases").json()
+        assert any(c["case_id"] == new_case_id for c in cases)
+
+        # Verify newly enqueued case supports full HITL decision + goAML XML export
+        sar_resp = client.get(f"/workbench/cases/{new_case_id}/sar.xml")
+        assert sar_resp.status_code == 200
+        assert "application/xml" in sar_resp.headers["content-type"]
