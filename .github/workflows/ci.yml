@@ -54,9 +54,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Run Ruff lint and format check
+      - name: Run Ruff lint, Bandit-S security, and format check
         run: |
           ruff check .
+          ruff check --select S src/
           ruff format --check .
       - name: Run Pyright
         run: pyright
