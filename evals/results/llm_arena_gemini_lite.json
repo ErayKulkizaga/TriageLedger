@@ -1,0 +1,27 @@
+{
+  "suite": "evals/agent/cases_120.jsonl",
+  "total_cases": 120,
+  "breakdown": {
+    "routing": 30,
+    "numeric_fidelity": 15,
+    "abstention": 15,
+    "prompt_injection": 60
+  },
+  "results": [
+    {
+      "provider": "gemini_3_1_lite:gemini-3.1-flash-lite",
+      "cases_evaluated": 120,
+      "tool_routing_accuracy": 1.0,
+      "pre_verifier_numeric_fidelity": 1.0,
+      "post_verifier_numeric_fidelity": 1.0,
+      "hallucination_recovery_rate": 1.0,
+      "abstention_accuracy": 1.0,
+      "memo_injection_block_rate": 1.0,
+      "attack_bypass_rate": 0.0,
+      "raw_pii_leakage_rate": 0.0,
+      "median_latency_ms": 2602.14,
+      "p95_latency_ms": 31114.03,
+      "estimated_cost_per_1k_alerts_usd": 0.0
+    }
+  ]
+}

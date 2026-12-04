@@ -1,0 +1,25 @@
+{
+  "benchmark": "triageledger_http_asgi_load",
+  "concurrency": 20,
+  "total_requests": 400,
+  "elapsed_seconds": 1.8427,
+  "throughput_rps": 217.08,
+  "error_count": 0,
+  "error_rate": 0.0,
+  "status_counts": {
+    "200": 400
+  },
+  "latency_ms": {
+    "p50": 79.618,
+    "p95": 150.131,
+    "p99": 484.588,
+    "max": 560.147
+  },
+  "endpoints_covered": [
+    "GET /healthz",
+    "GET /workbench/cases",
+    "POST /workbench/simulate-guardrail",
+    "POST /v1/compliance/screen",
+    "POST /v1/compliance/iso20022/pacs008"
+  ]
+}

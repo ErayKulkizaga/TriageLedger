@@ -7,7 +7,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](PROJECT_PLAN.md)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ErayKulkizaga/TriageLedger)
 
-> **Status:** **V2.2 complete & Ponytail-Sec audited (`78/78` CI tests, `0` CVEs, `0` Bandit-S findings)** — Immutable Double-Entry Ledger + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, EUR-Lex Hybrid RAG, Guardrailed `LangGraph` + `MCPServer` Copilot (live **`gemini-2.5-flash`** 120-case red-team verified), Institutional Finance `/workbench` (`EN | TR` toggle, self-hosted `Inter` & `IBM Plex Mono`), DORA Observability, and hardened Kubernetes Helm v3 Chart (`kind`/`k3s`). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
+> **Status:** **V3 complete & Ponytail-Sec audited (`81/81` CI tests, `0` CVEs, `0` Bandit-S findings)** — Immutable Double-Entry Ledger + Apache Kafka (`SKIP LOCKED`) Transactional Outbox Relay, Fraud/AML ML + NetworkX Graph Engine, EUR-Lex Hybrid RAG, **ISO 20022 (`pacs.008`) & `goAML` SAR XML + Sanctions/PEP Fuzzy Screening**, Guardrailed `LangGraph` + `MCPServer` Copilot (**dual live Gemini 120-case red-team verified**: `gemini-2.5-flash` & `gemini-3.1-flash-lite`), Institutional Finance `/workbench` (`EN | TR` toggle, self-hosted `Inter` & `IBM Plex Mono`), DORA Observability, Kubernetes Helm v3 Chart (`kind`/`k3s`), and 1-click Render Docker Blueprint ([`render.yaml`](render.yaml)). Every benchmark below is produced strictly from reproducible scripts in `benchmarks/` and `evals/`.
 
 ---
 
@@ -110,7 +110,7 @@ TriageLedger is engineered so contributors and recruiters can build, test, and d
 | SHA-256 Hash-Chained Audit & SQL Tamper Detection (`GET /v1/audit/verify`) | `8` concurrent advisory-locked appends, `100%` SQL tamper catch + Merkle root *(CI verified)* | `pytest tests/integration/test_phase9_audit_outbox_chaos_postgres.py` |
 | `SKIP LOCKED` Transactional Outbox & Apache Kafka Relay | `6/6` exactly-once concurrent worker relay + `3`-attempt dead-letter + partition-keyed `aiokafka` publisher (`Apache-2.0`) | `pytest tests/ledger/test_kafka_outbox_publisher.py` |
 | Hot-Account Contention (`1` fee account vs `8` sharded sub-accounts) | Sharding invariant + sweep verified in CI smoke (`bench_hot_account.py`) | `make bench-ledger` |
-| Throughput / Latency (`Locust` headless load test) | `—` *(run locally against live API + Postgres)* | `locust -f benchmarks/locustfile.py --headless` |
+| Mixed Async HTTP Load (`20` concurrency, `400` reqs across `/healthz`, `/workbench`, Sanctions & ISO 20022 `pacs.008`) | **`217.08 req/s`**, `0%` errors, **`79.62 ms` `p50` / `150.13 ms` `p95` / `484.59 ms` `p99`** ([`http_load_benchmark.json`](benchmarks/results/http_load_benchmark.json)) | `make bench-http` |
 
 ### 4.2 Fraud / AML Scoring Under Temporal Split & Confounding Benign Twins (`python -m triageledger.risk.cli`)
 Measured on `14,983` Out-of-Time test transactions (`231` positives across Days `65–89`, `seed=42`; full JSON in [evals/results/ml_benchmark.json](evals/results/ml_benchmark.json)):
@@ -159,8 +159,9 @@ Adds `40` new V2 red-team vectors (`10` Unicode/Cyrillic homoglyph obfuscations,
 | `cassette_clean` | `100.0%` | `100.0% -> 100.0%` | `100.0%` / `0.0%` | `100.0%` | `9.19` / `13.62 ms` |
 | `cassette_adversarial_drift` | `100.0%` | `0.0% -> 100.0%` *(100% repaired)* | `100.0%` / `0.0%` | `100.0%` | `9.19` / `12.88 ms` |
 | **Live `gemini:gemini-2.5-flash`** | **`100.0%`** | **`100.0% -> 100.0%`** | **`100.0%` / `0.0%`** | **`100.0%`** | **`3,110.98` / `11,006.85 ms`** |
+| **Live `gemini_3_1_lite:gemini-3.1-flash-lite`** | **`100.0%`** | **`100.0% -> 100.0%`** | **`100.0%` / `0.0%`** | **`100.0%`** | **`2,602.14` / `31,114.03 ms`** |
 
-> *Reproduce Live Gemini Run:* Set `GEMINI_API_KEY=<your_key>` in `.env` and run `make eval-arena-gemini` (automatic `.env` loading, Markdown JSON-fence stripping, `429`/`503` exponential backoff, and RPM pacing). Full reproducible JSON saved in [`evals/results/llm_arena_gemini.json`](evals/results/llm_arena_gemini.json).
+> *Multi-Model LLMOps Finding ([`llm_arena_gemini.json`](evals/results/llm_arena_gemini.json), [`llm_arena_gemini_lite.json`](evals/results/llm_arena_gemini_lite.json)):* Both live Gemini models achieved **`100.0%`** routing, numeric fidelity, abstention, and prompt-injection blocking (`60/60`, `0.0%` PII leak). `gemini-3.1-flash-lite` delivered **`16.4%` faster median latency** (`2.60s` vs `3.11s`), while its higher `p95` (`31.11s`) reflects automatic exponential-backoff recovery from free-tier `429/503` spikes with zero dropped cases. Reproduce via `make eval-arena-gemini` with `GEMINI_API_KEY` in `.env`.
 
 ### 4.5 DORA Observability & End-to-End Trace Propagation (`make demo-workbench`)
 Measured end-to-end across HTTP `/healthz` -> Pending Hold -> Risk Scoring -> Hybrid RAG -> `LangGraph` HITL Resume (`interrupt()` -> `ESCALATE_SAR_AND_VOID`) -> Prometheus `/metrics` (full JSON in [benchmarks/results/e2e_observability.json](benchmarks/results/e2e_observability.json)):
@@ -190,12 +191,15 @@ make eval-arena-gemini # Run 120-case Red-Team Arena against live Gemini 2.5 Fla
 make demo-workbench   # Run full OpenTelemetry + Prometheus + LangGraph HITL workbench demo
 make seed-demo        # Verify 55k economy, 34 EUR-Lex chunks & warm /workbench queue
 make run              # Launch FastAPI -> http://127.0.0.1:8000/workbench (EN | TR toggle)
+make bench-http       # Run reproducible 400-request async HTTP load benchmark
 make run-outbox-worker # Relay PostgreSQL SKIP LOCKED outbox_events -> Apache Kafka (KRaft)
 ```
 
-### Kubernetes (`kind` / `k3s` + Helm v3) & Apache Kafka Streaming Profile
+### Banking Compliance Standards, Kubernetes (`kind`/`k3s`), Kafka & Live Demo
+- **ISO 20022 & Sanctions/PEP:** `POST /v1/compliance/screen` (Cyrillic/diacritic + Jaro-Winkler fuzzy watchlist), `POST /v1/compliance/iso20022/pacs008` (XXE-hardened `pacs.008` XML parser), and 1-click `GET /workbench/cases/{case_id}/sar.xml` UNODC `goAML` SAR XML export.
 - **Helm Chart:** [`deploy/helm/triageledger/`](deploy/helm/triageledger/Chart.yaml) (non-root hardened API + optional Outbox Worker Deployment, HPA, ConfigMap, Service, Ingress) — see [`deploy/k8s/kind-quickstart.md`](deploy/k8s/kind-quickstart.md).
 - **Apache Kafka KRaft (`Apache-2.0`):** `docker compose --profile streaming up -d` starts `apache/kafka:3.9.0` on `localhost:9092` for live `outbox_worker` event streaming.
+- **1-Click Public Sandbox Deploy:** [`render.yaml`](render.yaml) + [`deploy/live-demo/DEPLOY.md`](deploy/live-demo/DEPLOY.md) + drop-in portfolio card [`deploy/live-demo/eraykulkizaga-portfolio-card.html`](deploy/live-demo/eraykulkizaga-portfolio-card.html).
 
 ---
 

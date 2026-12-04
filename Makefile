@@ -51,6 +51,9 @@ run-outbox-worker:
 bench-ledger:
 	python -m benchmarks.bench_hot_account --output benchmarks/results/hot_account.json
 
+bench-http:
+	python -m benchmarks.bench_http_load --concurrency 20 --requests 400 --output benchmarks/results/http_load_benchmark.json
+
 demo-workbench:
 	python -m triageledger.demo.workbench --output benchmarks/results/e2e_observability.json
 

@@ -2,6 +2,7 @@ services:
   - type: web
     name: triageledger-demo
     runtime: docker
+    dockerfilePath: ./Dockerfile
     plan: free
     region: frankfurt
     healthCheckPath: /healthz
@@ -9,7 +10,9 @@ services:
       - key: PUBLIC_DEMO_MODE
         value: "true"
       - key: LLM_PROVIDER
-        value: "cassette"
+        value: cassette
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
       - key: RATE_LIMIT_READ_PER_MIN
         value: "60"
       - key: RATE_LIMIT_WRITE_PER_MIN
