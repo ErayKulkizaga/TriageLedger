@@ -32,7 +32,7 @@ async def test_pgvector_hybrid_rag_and_cross_reference_over_agent_ro() -> None:
 
     try:
         count = await ingest_chunks_pg(rw_engine, chunks, embedder)
-        assert count == 34
+        assert count == 64
 
         res = await search_regulations_pg(
             ro_engine,
