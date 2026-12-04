@@ -93,11 +93,17 @@ async def test_hot_path_routes_low_risk_to_post_and_high_risk_to_hold_and_alert(
 
         async with engine.connect() as conn:
             alert_row = (
-                await conn.execute(
-                    select(ComplianceAlert).where(ComplianceAlert.id == held.alert_id)
+                (
+                    await conn.execute(
+                        select(ComplianceAlert.hold_id, ComplianceAlert.routing_band).where(
+                            ComplianceAlert.id == held.alert_id
+                        )
+                    )
                 )
-            ).scalar_one()
-            assert alert_row.hold_id == held.hold_id
-            assert alert_row.routing_band == "HOLD_FOR_TRIAGE"
+                .mappings()
+                .one()
+            )
+            assert int(alert_row["hold_id"]) == held.hold_id
+            assert str(alert_row["routing_band"]) == "HOLD_FOR_TRIAGE"
     finally:
         await engine.dispose()
