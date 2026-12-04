@@ -648,6 +648,13 @@ async def list_workbench_cases(request: Request) -> list[dict[str, Any]]:
     return await svc.list_cases()
 
 
+class CheckerApprovalRequest(BaseModel):
+    """Four-Eyes second-approver sign-off payload (`checker_id != maker_id`)."""
+
+    checker_id: str = Field(min_length=1, max_length=64)
+    notes: str = Field(default="", max_length=512)
+
+
 @router.post("/cases/{case_id}/decide")
 async def submit_workbench_decision(
     case_id: str,
@@ -657,6 +664,32 @@ async def submit_workbench_decision(
     """Resume a paused LangGraph HITL case and seal its SHA-256 audit hash."""
     svc = _get_service(request)
     return await svc.submit_hitl_decision(case_id, decision)
+
+
+@router.post("/cases/{case_id}/maker-propose")
+async def propose_workbench_maker_decision(
+    case_id: str,
+    decision: HumanDecision,
+    request: Request,
+) -> dict[str, Any]:
+    """Step 1 of Four-Eyes Dual Control: analyst proposes disposition and seals hash."""
+    svc = _get_service(request)
+    return await svc.propose_maker_decision(case_id, decision)
+
+
+@router.post("/cases/{case_id}/checker-approve")
+async def approve_workbench_checker_decision(
+    case_id: str,
+    payload: CheckerApprovalRequest,
+    request: Request,
+) -> dict[str, Any]:
+    """Step 2 of Four-Eyes Dual Control: independent MLRO counter-signs (`checker != maker`)."""
+    svc = _get_service(request)
+    return await svc.approve_checker_decision(
+        case_id,
+        checker_id=payload.checker_id,
+        notes=payload.notes,
+    )
 
 
 @router.get("/cases/{case_id}/sar.xml")

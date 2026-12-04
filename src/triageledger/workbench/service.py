@@ -424,3 +424,106 @@ class WorkbenchService:
         case["audit_entry_hash"] = entry_hash
         case["audit_seq_no"] = self._seq_no
         return dict(case)
+
+    async def propose_maker_decision(
+        self,
+        case_id: str,
+        decision: HumanDecision,
+    ) -> dict[str, Any]:
+        """Step 1 of Four-Eyes Maker-Checker control: record analyst proposal in SHA-256 chain."""
+        await self.ensure_initialized()
+        case = self._cases.get(case_id)
+        if case is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Workbench case `{case_id}` not found.",
+            )
+        if case["status"] != "AWAITING_HITL":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Case `{case_id}` is in state {case['status']}, not AWAITING_HITL.",
+            )
+
+        self._seq_no += 1
+        created_at = datetime.now(UTC)
+        payload = {
+            "case_id": case_id,
+            "hold_id": int(case["hold_id"]),
+            "proposed_decision": decision.decision,
+            "maker_id": decision.analyst_id,
+            "notes": decision.notes,
+        }
+        entry_hash = compute_audit_entry_hash(
+            stream_name="workbench",
+            seq_no=self._seq_no,
+            prev_hash=self._head_hash,
+            event_type="MAKER_PROPOSED",
+            actor=decision.analyst_id,
+            payload_json=payload,
+            created_at=created_at,
+        )
+        self._audit_records.append(
+            {
+                "id": self._seq_no,
+                "stream_name": "workbench",
+                "seq_no": self._seq_no,
+                "prev_hash": self._head_hash,
+                "entry_hash": entry_hash,
+                "event_type": "MAKER_PROPOSED",
+                "actor": decision.analyst_id,
+                "payload_json": payload,
+                "created_at": created_at,
+            }
+        )
+        self._head_hash = entry_hash
+
+        case["status"] = "PENDING_CHECKER"
+        case["maker_id"] = decision.analyst_id
+        case["maker_decision"] = decision.decision
+        case["maker_notes"] = decision.notes
+        case["audit_entry_hash"] = entry_hash
+        case["audit_seq_no"] = self._seq_no
+        return dict(case)
+
+    async def approve_checker_decision(
+        self,
+        case_id: str,
+        *,
+        checker_id: str,
+        notes: str = "",
+    ) -> dict[str, Any]:
+        """Step 2 of Four-Eyes Maker-Checker control: enforce `checker_id != maker_id` & seal."""
+        await self.ensure_initialized()
+        case = self._cases.get(case_id)
+        if case is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Workbench case `{case_id}` not found.",
+            )
+        if case["status"] != "PENDING_CHECKER":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Case `{case_id}` is not awaiting checker sign-off ({case['status']}).",
+            )
+        maker_id = str(case.get("maker_id", "")).strip()
+        if checker_id.strip().lower() == maker_id.lower():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    "Four-Eyes Dual-Control violation: checker_id must differ from "
+                    f"maker_id ('{maker_id}')."
+                ),
+            )
+
+        decision = HumanDecision(
+            decision=case["maker_decision"],
+            analyst_id=checker_id,
+            notes=notes or f"Four-Eyes counter-signed (maker={maker_id})",
+        )
+        case["status"] = "AWAITING_HITL"
+        result = await self.submit_hitl_decision(case_id, decision)
+        result["maker_id"] = maker_id
+        result["checker_id"] = checker_id
+        case["maker_id"] = maker_id
+        case["checker_id"] = checker_id
+        return result

@@ -179,3 +179,108 @@ def export_goaml_sar_xml(case: dict[str, Any]) -> str:
 
     ET.indent(report, space="  ")
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(report, encoding="unicode")
+
+
+@dataclass(frozen=True, slots=True)
+class Camt053Entry:
+    """Single booked entry parsed from an ISO 20022 `camt.053` bank statement."""
+
+    entry_ref: str
+    end_to_end_id: str
+    amount_minor: int
+    currency: str
+    credit_debit: str
+    booking_date: str
+    remittance_info: str
+
+
+@dataclass(frozen=True, slots=True)
+class Camt053Statement:
+    """Parsed ISO 20022 `camt.053` (`BkToCstmrStmt`) bank-to-customer statement."""
+
+    message_id: str
+    statement_id: str
+    account_iban: str
+    entries: list[Camt053Entry]
+
+
+def parse_camt053_xml(xml_payload: bytes | str) -> Camt053Statement:
+    """Safely parse an ISO 20022 `camt.053` (`BkToCstmrStmt`) XML statement for 3-way recon."""
+    raw = xml_payload.encode("utf-8") if isinstance(xml_payload, str) else xml_payload
+    if len(raw) == 0:
+        raise ValueError("Empty XML payload.")
+    if len(raw) > _MAX_XML_BYTES:
+        raise ValueError(f"XML payload exceeds {_MAX_XML_BYTES} byte limit.")
+    if _FORBIDDEN_XML_RE.search(raw):
+        raise ValueError("DTD and ENTITY declarations are forbidden (XXE protection).")
+
+    try:
+        root = ET.fromstring(raw)  # noqa: S314
+    except ET.ParseError as exc:
+        raise ValueError(f"Malformed ISO 20022 camt.053 XML: {exc}") from exc
+
+    stmt_root = _find_path(root, "BkToCstmrStmt")
+    container = stmt_root if stmt_root is not None else root
+    msg_id = _text_or_empty(_find_path(container, "GrpHdr", "MsgId"))
+    stmt_el = _find_path(container, "Stmt")
+    if stmt_el is None:
+        raise ValueError("Missing required ISO 20022 <Stmt> element.")
+
+    stmt_id = _text_or_empty(_find_path(stmt_el, "Id"))
+    acct_iban = _text_or_empty(_find_path(stmt_el, "Acct", "Id", "IBAN"))
+    if not msg_id or not stmt_id:
+        raise ValueError("Missing required <MsgId> or <Stmt><Id> identifier.")
+
+    entries: list[Camt053Entry] = []
+    for child in stmt_el:
+        if _strip_ns(child.tag) != "Ntry":
+            continue
+        amt_el = _find_child(child, "Amt")
+        if amt_el is None or not (amt_el.text and amt_el.text.strip()):
+            raise ValueError("Missing required <Amt> element in <Ntry>.")
+        currency = (amt_el.attrib.get("Ccy") or "").strip().upper()
+        if len(currency) != 3 or not currency.isalpha():
+            raise ValueError("Invalid or missing 3-letter ISO 4217 currency attribute `Ccy`.")
+
+        try:
+            dec_amt = Decimal(amt_el.text.strip())
+        except InvalidOperation as exc:
+            raise ValueError("Invalid decimal value in <Ntry><Amt>.") from exc
+        if not dec_amt.is_finite() or dec_amt <= 0 or dec_amt > Decimal("999999999999.99"):
+            raise ValueError(
+                "Entry amount must be finite, strictly positive, and within ISO 20022 bounds."
+            )
+        scaled = dec_amt * Decimal("100")
+        if scaled != int(scaled):
+            raise ValueError("Entry amount supports at most 2 decimal places (minor units).")
+
+        cdt_dbt = _text_or_empty(_find_child(child, "CdtDbtInd")).upper() or "CRDT"
+        if cdt_dbt not in {"CRDT", "DBIT"}:
+            raise ValueError(f"Invalid <CdtDbtInd> value: {cdt_dbt!r}")
+
+        entry_ref = _text_or_empty(_find_child(child, "NtryRef"))
+        e2e = _text_or_empty(_find_path(child, "NtryDtls", "TxDtls", "Refs", "EndToEndId"))
+        ref_id = e2e or entry_ref
+        if not ref_id:
+            raise ValueError("Each <Ntry> must contain <EndToEndId> or <NtryRef>.")
+
+        booking_date = _text_or_empty(_find_path(child, "BookgDt", "Dt"))
+        rmt = _text_or_empty(_find_path(child, "NtryDtls", "TxDtls", "RmtInf", "Ustrd"))
+        entries.append(
+            Camt053Entry(
+                entry_ref=entry_ref or ref_id,
+                end_to_end_id=ref_id,
+                amount_minor=int(scaled),
+                currency=currency,
+                credit_debit=cdt_dbt,
+                booking_date=booking_date,
+                remittance_info=rmt,
+            )
+        )
+
+    return Camt053Statement(
+        message_id=msg_id,
+        statement_id=stmt_id,
+        account_iban=acct_iban,
+        entries=entries,
+    )

@@ -170,13 +170,48 @@ class PublicDemoGuardMiddleware(BaseHTTPMiddleware):
 
 
 class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
-    """Constant-time `X-API-Key` guard for `/v1/*` and `/metrics` when `API_AUTH_TOKEN` is set."""
+    """Constant-time `X-API-Key` + optional RBAC (`analyst` / `mlro` / `admin`) guard."""
 
     _PROTECTED_PREFIXES: tuple[str, ...] = ("/v1/", "/metrics")
+    _ANALYST_POST_PREFIXES: tuple[str, ...] = ("/v1/risk/score", "/v1/compliance/")
+    _MLRO_POST_PREFIXES: tuple[str, ...] = ("/v1/holds/",)
 
-    def __init__(self, app: ASGIApp, *, api_auth_token: str) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        api_auth_token: str = "",
+        role_tokens: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(app)
-        self._expected_token = api_auth_token
+        self._role_tokens: dict[str, str] = {}
+        if api_auth_token:
+            self._role_tokens["admin"] = api_auth_token
+        if role_tokens:
+            for role, token in role_tokens.items():
+                if token:
+                    self._role_tokens[role.lower()] = token
+
+    def _resolve_role(self, provided: str) -> str | None:
+        if not provided:
+            return None
+        for role, expected in self._role_tokens.items():
+            if hmac.compare_digest(provided, expected):
+                return role
+        return None
+
+    def _is_authorized(self, role: str, method: str, path: str) -> bool:
+        if role == "admin":
+            return True
+        if path == "/metrics":
+            return False
+        if method in {"GET", "HEAD", "OPTIONS"}:
+            return True
+        if any(path.startswith(p) for p in self._ANALYST_POST_PREFIXES):
+            return role in {"analyst", "mlro"}
+        if any(path.startswith(p) for p in self._MLRO_POST_PREFIXES):
+            return role == "mlro"
+        return False
 
     async def dispatch(
         self,
@@ -186,9 +221,21 @@ class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if any(path == p.rstrip("/") or path.startswith(p) for p in self._PROTECTED_PREFIXES):
             provided = request.headers.get("x-api-key", "")
-            if not provided or not hmac.compare_digest(provided, self._expected_token):
+            role = self._resolve_role(provided)
+            if role is None:
                 return JSONResponse(
                     status_code=401,
                     content={"detail": "Missing or invalid X-API-Key."},
                 )
+            if not self._is_authorized(role, request.method, path):
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "detail": (
+                            f"RBAC denied: role '{role}' is not permitted for "
+                            f"{request.method} {path}."
+                        )
+                    },
+                )
+            request.state.auth_role = role
         return await call_next(request)

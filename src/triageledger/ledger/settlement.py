@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import insert, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from triageledger.compliance.iso20022 import Camt053Statement, parse_camt053_xml
 from triageledger.ledger.models import ReconciliationBreak
 from triageledger.ledger.schemas import (
     ExternalSettlementRecord,
@@ -32,6 +33,21 @@ def parse_settlement_csv(csv_text: str) -> list[ExternalSettlementRecord]:
             )
         )
     return records
+
+
+def camt053_to_settlement_records(
+    statement: Camt053Statement | bytes | str,
+) -> list[ExternalSettlementRecord]:
+    """Convert an ISO 20022 `camt.053` XML statement into 3-way reconciliation records."""
+    parsed = statement if isinstance(statement, Camt053Statement) else parse_camt053_xml(statement)
+    return [
+        ExternalSettlementRecord(
+            external_tx_ref=entry.end_to_end_id,
+            currency=entry.currency,
+            amount_minor=entry.amount_minor,
+        )
+        for entry in parsed.entries
+    ]
 
 
 async def reconcile_external_settlement(
